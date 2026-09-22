@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ video.title }} — Focus Stream</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design tokens — Light ───────────────────────────── */
+    :root {
+      --bg:         #FAF9F5;
+      --surface:    #F0EEE6;
+      --card:       #FDFCF8;
+      --border:     rgba(46, 71, 45, 0.14);
+      --accent:     #2E472D;
+      --accent2:    #4A5D23;
+      --terracotta: #C15F3C;
+      --text:       #141413;
+      --muted:      #6B6558;
+      --radius:     14px;
+      --shadow-sm:  0 1px 3px rgba(46,71,45,.08), 0 4px 12px rgba(46,71,45,.05);
+      --shadow-lg:  0 8px 24px rgba(46,71,45,.12), 0 32px 80px rgba(46,71,45,.10);
+      --nav-bg:     rgba(250,249,245,0.88);
+      --dot1:       rgba(46,71,45,.18);
+      --dot2:       rgba(193,95,60,.12);
+      --dot3:       rgba(46,71,45,.10);
+    }
+    body.dark-theme {
+      --bg:         #0B0D17;
+      --surface:    #131629;
+      --card:       #181B2E;
+      --border:     rgba(0,240,255,.12);
+      --accent:     #00F0FF;
+      --accent2:    #B026FF;
+      --terracotta: #FF6B6B;
+      --text:       #E8F4FD;
+      --muted:      #7B8DB0;
+      --shadow-sm:  0 1px 3px rgba(0,240,255,.06), 0 4px 12px rgba(176,38,255,.05);
+      --shadow-lg:  0 8px 24px rgba(0,240,255,.08), 0 32px 80px rgba(176,38,255,.10);
+      --nav-bg:     rgba(11,13,23,0.88);
+      --dot1:       rgba(0,240,255,.20);
+      --dot2:       rgba(176,38,255,.12);
+      --dot3:       rgba(0,240,255,.08);
+    }
+
+    /* ── Body + constellation background ────────────────── */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle, var(--dot1) 1px, transparent 1px),
+        radial-gradient(circle, var(--dot2) 1px, transparent 1px),
+        radial-gradient(circle, var(--dot3) 1px, transparent 1px);
+      background-size: 80px 80px, 130px 130px, 200px 200px;
+      background-position: 0 0, 40px 50px, 90px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color .3s, color .3s;
+    }
+
+    /* ── Nav ────────────────────────────────────────────── */
+    nav {
+      width: 100%;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .84rem;
+      font-weight: 500;
+      margin-left: 24px;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Player layout ────────────────────────────────────── */
+    .player-page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 24px 60px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .back-link {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .84rem;
+      font-weight: 500;
+      margin-bottom: 28px;
+      transition: color .2s;
+    }
+    .back-link:hover { color: var(--accent); }
+
+    /* ── Player wrapper — paper-framed ─────────────────────── */
+    .player-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 0 0 1px var(--border), var(--shadow-lg);
+    }
+    #yt-player {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #yt-player iframe { width: 100%; height: 100%; border: none; }
+
+    /*
+     * CRITICAL overlay — z-index 10, above the iframe.
+     * Blocks clicks to YouTube UI. Custom controls sit at z-index 20.
+     */
+    .click-blocker {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      background: transparent;
+      pointer-events: all;
+      cursor: default;
+    }
+
+    /* ── Custom Controls (stays dark — overlays dark video canvas) ─ */
+    .custom-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      background: linear-gradient(to top, rgba(10, 8, 6, .9) 0%, transparent 100%);
+      opacity: 0;
+      transition: opacity .25s ease;
+    }
+    .player-wrapper:hover .custom-controls { opacity: 1; }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, .10);
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 8px;
+      color: #f5f2ec;
+      cursor: pointer;
+      font-size: .8rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .15s, transform .1s;
+      backdrop-filter: blur(6px);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .ctrl-btn:hover {
+      background: rgba(193, 95, 60, .65);
+      border-color: rgba(193, 95, 60, .5);
+      transform: scale(1.04);
+    }
+    .ctrl-btn:active { transform: scale(.96); }
+
+    .volume-row { display: flex; align-items: center; gap: 8px; }
+    .vol-icon { font-size: .9rem; color: rgba(245, 242, 236, .6); }
+
+    #volumeSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 90px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .2);
+      outline: none;
+      cursor: pointer;
+      accent-color: var(--terracotta);
+    }
+    #volumeSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      box-shadow: 0 0 6px rgba(193, 95, 60, .6);
+      cursor: pointer;
+    }
+    #volumeSlider::-moz-range-thumb {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      border: none;
+      cursor: pointer;
+    }
+    #muteBtn {
+      background: none;
+      border: none;
+      color: rgba(245, 242, 236, .6);
+      font-size: .85rem;
+      cursor: pointer;
+      padding: 4px;
+      transition: color .15s;
+    }
+    #muteBtn:hover { color: #f5f2ec; }
+
+    /* ── Video info ───────────────────────────────────────── */
+    .video-info {
+      width: 100%;
+      margin-top: 28px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .video-channel {
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+    .video-title {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: clamp(1.15rem, 2.5vw, 1.6rem);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -.02em;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .video-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: .72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ── Focus badge ──────────────────────────────────────── */
+    .focus-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(46, 71, 45, .08);
+      border: 1px solid rgba(46, 71, 45, .22);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .dot {
+      width: 6px; height: 6px;
+      background: var(--terracotta);
+      border-radius: 50%;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .4; transform: scale(.7); }
+    }
+
+    /* ── Loading state ────────────────────────────────────── */
+    .player-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d0c0a;
+      z-index: 5;
+      transition: opacity .4s;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid rgba(193, 95, 60, .2);
+      border-top-color: var(--terracotta);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Theme toggle ───────────────────────────────────── */
+    #theme-toggle {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .15s;
+      color: var(--text);
+      flex-shrink: 0;
+      margin-left: 0;
+      margin-right: 4px;
+    }
+    #theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--surface);
+      transform: rotate(20deg) scale(1.1);
+    }
+  </style>
+</head>
+
+
+<body>
+  <nav>
+    <span class="logo">⚡ Focus Stream</span>
+    <div class="nav-links">
+      <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('feed') }}">Feed</a>
+    </div>
+  </nav>
+
+  <div class="player-page">
+    <a href="{{ url_for('feed') }}" class="back-link" id="back-to-feed">← Back to Feed</a>
+
+    <!-- Player -->
+    <div class="player-wrapper" id="player-wrapper">
+
+      <!-- Loading spinner shown until YT API fires onReady -->
+      <div class="player-loading" id="player-loading">
+        <div class="spinner"></div>
+      </div>
+
+      <!-- YT IFrame API will replace this div with the iframe -->
+      <div id="yt-player"></div>
+
+      <!--
+        CRITICAL overlay: position:absolute, width/height 100%, z-index:10.
+        Sits on top of the iframe and captures all pointer events.
+        Prevents interaction with YouTube's embedded controls and suggestions.
+        Custom controls are at z-index:20, so they still receive clicks.
+      -->
+      <div class="click-blocker" id="click-blocker" aria-hidden="true"></div>
+
+      <!-- Custom Controls (z-index:20 — above the blocker overlay) -->
+      <div class="custom-controls" id="custom-controls">
+
+        <!-- Play -->
+        <button class="ctrl-btn" id="playBtn" title="Play">
+          ▶ Play
+        </button>
+
+        <!-- Pause -->
+        <button class="ctrl-btn" id="pauseBtn" title="Pause">
+          ⏸ Pause
+        </button>
+
+        <!-- Volume -->
+        <div class="volume-row">
+          <button id="muteBtn" title="Mute/Unmute">🔊</button>
+          <input type="range" id="volumeSlider" min="0" max="100" value="80" title="Volume" />
+        </div>
+
+
+
+      </div>
+    </div>
+
+    <!-- Video Info -->
+    <div class="video-info">
+      <div class="video-channel">{{ video.channel.title }}</div>
+      <div class="video-title" id="video-title">{{ video.title }}</div>
+      <div class="video-meta">
+        <span class="focus-badge"><span class="dot"></span>Focus Mode Active</span>
+        <span class="meta-pill">🔒 No recommendations</span>
+        <span class="meta-pill">🎛️ Custom controls</span>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    YouTube IFrame Player API
+    - enablejsapi=1   : required for JS API control
+    - controls=0      : hides YouTube's native controls (our custom ones take over)
+    - rel=0           : no related videos at end
+    - modestbranding=1: minimal YouTube branding
+    - disablekb=1     : disable YouTube keyboard shortcuts (we control playback)
+    - autoplay=1      : start playing immediately
+    - origin=...      : required by IFrame API for postMessage security
+  -->
+  <script>
+    const VIDEO_ID = "{{ video.video_id }}";
+    let player;
+    let isMuted = false;
+    let lastVolume = 80;
+
+    // ── Load the IFrame API script asynchronously ─────────────────────────
+    const tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    // ── Called automatically by the IFrame API once its script loads ──────
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('yt-player', {
+        videoId: VIDEO_ID,
+        playerVars: {
+          autoplay: 1,
+          controls: 0,   // hide YouTube's own controls
+          rel: 0,   // no related videos
+          modestbranding: 1,
+          disablekb: 1,
+          iv_load_policy: 3,   // hide video annotations
+          fs: 1,   // allow fullscreen
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: onPlayerReady,
+          onStateChange: onPlayerStateChange,
+        }
+      });
+    }
+
+    function onPlayerReady(event) {
+      // Hide the loading spinner
+      document.getElementById('player-loading').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('player-loading').style.display = 'none';
+      }, 400);
+
+      // Sync slider to the initial volume
+      const vol = player.getVolume();
+      document.getElementById('volumeSlider').value = vol;
+      lastVolume = vol;
+
+      event.target.playVideo();
+    }
+
+    function onPlayerStateChange(event) {
+      // Update play/pause button icons based on real player state
+      const playBtn = document.getElementById('playBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      if (event.data === YT.PlayerState.PLAYING) {
+        playBtn.textContent = '▶ Play';
+        pauseBtn.textContent = '⏸ Pause';
+      } else if (event.data === YT.PlayerState.PAUSED) {
+        playBtn.textContent = '▶ Play';
+        pauseBtn.textContent = '⏸ Paused';
+      }
+    }
+
+    // ── Control: Play ─────────────────────────────────────────────────────
+    document.getElementById('playBtn').addEventListener('click', () => {
+      if (player && player.playVideo) player.playVideo();
+    });
+
+    // ── Control: Pause ────────────────────────────────────────────────────
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+      if (player && player.pauseVideo) player.pauseVideo();
+    });
+
+    // ── Control: Volume slider ────────────────────────────────────────────
+    document.getElementById('volumeSlider').addEventListener('input', (e) => {
+      if (!player || !player.setVolume) return;
+      const vol = Number(e.target.value);
+      player.setVolume(vol);
+      lastVolume = vol;
+
+      // Keep mute button icon in sync
+      const muteBtn = document.getElementById('muteBtn');
+      if (vol === 0) {
+        isMuted = true;
+        muteBtn.textContent = '🔇';
+      } else {
+        isMuted = false;
+        muteBtn.textContent = '🔊';
+      }
+    });
+
+    // ── Control: Mute toggle ──────────────────────────────────────────────
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      if (!player) return;
+      const muteBtn = document.getElementById('muteBtn');
+      const slider = document.getElementById('volumeSlider');
+      if (isMuted) {
+        player.unMute();
+        player.setVolume(lastVolume || 80);
+        slider.value = lastVolume || 80;
+        muteBtn.textContent = '🔊';
+        isMuted = false;
+      } else {
+        lastVolume = player.getVolume();
+        player.mute();
+        slider.value = 0;
+        muteBtn.textContent = '🔇';
+        isMuted = true;
+      }
+    });
+  </script>
+</body>
+
+<script>
+  (function() {
+    var btn = document.getElementById('theme-toggle');
+    function applyTheme(dark) {
+      document.body.classList.toggle('dark-theme', dark);
+      btn.textContent = dark ? '☀️' : '🌙';
+      btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+    var saved = localStorage.getItem('focusstream-theme');
+    applyTheme(saved === 'dark');
+    btn.addEventListener('click', function() {
+      var isDark = document.body.classList.contains('dark-theme');
+      localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
+      applyTheme(!isDark);
+    });
+  })();
+</script>
+
+</html>
