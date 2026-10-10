@@ -473,6 +473,254 @@
       background: var(--surface);
       transform: rotate(20deg) scale(1.1);
     }
+
+    /* ── Digital Wellness Settings Card ─────────────────── */
+    .wellness-card {
+      width: min(560px, 94vw);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 28px;
+    }
+    .wellness-card h2 {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+      letter-spacing: -.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .wellness-desc {
+      font-size: .84rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+    .wellness-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 500px) {
+      .wellness-grid { grid-template-columns: 1fr; }
+    }
+    .wellness-field {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      transition: border-color .2s;
+    }
+    .wellness-field:focus-within {
+      border-color: var(--accent);
+    }
+    .wellness-field label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .wellness-subtext {
+      display: block;
+      font-size: .7rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .wellness-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .wellness-input-wrap input {
+      width: 70px;
+      padding: 8px 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .wellness-input-wrap input:focus {
+      border-color: var(--accent);
+    }
+    .wellness-input-wrap span {
+      font-size: .78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .wellness-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: .875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .15s, box-shadow .15s;
+    }
+    .wellness-btn:hover {
+      background: var(--accent2);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(46, 71, 45, .25);
+    }
+    body.dark-theme .wellness-btn:hover {
+      box-shadow: 0 4px 14px rgba(0, 240, 255, .25);
+    }
+
+    /* ── Watch Time Live Display Card ─────────────────── */
+    .watch-time-card {
+      width: min(560px, 94vw);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .watch-time-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--terracotta), var(--accent2, var(--accent)));
+      opacity: .7;
+    }
+    .watch-time-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .watch-time-header h2 {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .watch-time-header h2 .live-dot {
+      width: 8px; height: 8px;
+      background: #22C55E;
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse-live 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,.4); }
+      50%       { opacity: .6; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+    }
+    #live-time-display {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 4px 0 12px;
+      letter-spacing: -.02em;
+    }
+    #live-time-display .time-unit {
+      font-size: .85rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+    .watch-progress-wrap {
+      background: var(--surface);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    #watch-progress-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2, var(--accent)));
+      transition: width .6s ease, background .4s;
+      width: 0%;
+    }
+    #watch-progress-bar.warn {
+      background: linear-gradient(90deg, #F59E0B, #EF4444);
+    }
+    #watch-progress-bar.exceeded {
+      background: linear-gradient(90deg, #EF4444, #DC2626);
+    }
+    .watch-limit-label {
+      font-size: .78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .btn-reset {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 16px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+    .btn-reset:hover {
+      border-color: var(--terracotta);
+      color: var(--terracotta);
+      background: rgba(193,95,60,.06);
+    }
+    .btn-metrics {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 16px;
+      padding: 11px 18px;
+      background: rgba(46, 71, 45, .08);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--accent);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: .84rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all .2s ease;
+      cursor: pointer;
+    }
+    .btn-metrics:hover {
+      background: var(--accent);
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(46, 71, 45, .20);
+    }
+    body.dark-theme .btn-metrics {
+      background: rgba(0, 240, 255, .08);
+      border-color: rgba(0, 240, 255, .25);
+      color: var(--accent);
+    }
+    body.dark-theme .btn-metrics:hover {
+      background: var(--accent);
+      color: #0B0D17;
+      box-shadow: 0 0 16px rgba(0, 240, 255, .35);
+    }
   </style>
 </head>
 
@@ -482,6 +730,7 @@
     <div class="nav-links">
       <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
       <a href="{{ url_for('dashboard') }}" class="active">Dashboard</a>
+      <a href="{{ url_for('metrics') }}">Metrics</a>
       <a href="{{ url_for('feed') }}">Feed</a>
     </div>
   </nav>
@@ -507,6 +756,115 @@
     </form>
     {% if error %}<div class="alert alert-error">⚠️ {{ error }}</div>{% endif %}
     {% if success %}<div class="alert alert-success">✅ {{ success }}</div>{% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert {% if category == 'error' %}alert-error{% else %}alert-success{% endif %}">
+            {% if category == 'error' %}⚠️{% else %}✅{% endif %} {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- ── Digital Wellness Settings Card ── -->
+  <div class="wellness-card" id="wellness-settings-card">
+    <h2>🌙 Digital Wellness Settings</h2>
+    <p class="wellness-desc">Configure automated Circadian Rhythm transitions for the Child Portal to safeguard sleep hygiene and eliminate dopamine loops.</p>
+
+    <form method="POST" action="{{ url_for('update_timers') }}" class="wellness-form">
+      <div class="wellness-grid">
+        <div class="wellness-field">
+          <label for="wind_down">📖 Wind-Down</label>
+          <span class="wellness-subtext">Reading Mode (sepia blue-light filter)</span>
+          <div class="wellness-input-wrap">
+            <input
+              type="number"
+              id="wind_down"
+              name="wind_down"
+              min="0"
+              max="23"
+              value="{{ kid_profile.wind_down_hour if (kid_profile and kid_profile.wind_down_hour is not none) else 18 }}"
+              required
+            />
+            <span>:00 (24h)</span>
+          </div>
+        </div>
+
+        <div class="wellness-field">
+          <label for="sleep">⚪ Sleep Hour</label>
+          <span class="wellness-subtext">Grayscale Mode (zero-dopamine monochrome)</span>
+          <div class="wellness-input-wrap">
+            <input
+              type="number"
+              id="sleep"
+              name="sleep"
+              min="0"
+              max="23"
+              value="{{ kid_profile.sleep_hour if (kid_profile and kid_profile.sleep_hour is not none) else 20 }}"
+              required
+            />
+            <span>:00 (24h)</span>
+          </div>
+        </div>
+
+        <div class="wellness-field">
+          <label for="wake_hour">☀️ Wake-Up Hour</label>
+          <span class="wellness-subtext">Full Color Mode (morning reset)</span>
+          <div class="wellness-input-wrap">
+            <input
+              type="number"
+              id="wake_hour"
+              name="wake_hour"
+              min="0"
+              max="23"
+              value="{{ kid_profile.wake_hour if (kid_profile and kid_profile.wake_hour is not none) else 6 }}"
+              required
+            />
+            <span>:00 (24h)</span>
+          </div>
+        </div>
+
+        <div class="wellness-field">
+          <label for="watch_limit_minutes">⏱ Daily Watch Limit</label>
+          <span class="wellness-subtext">Max viewing minutes per day</span>
+          <div class="wellness-input-wrap">
+            <input
+              type="number"
+              id="watch_limit_minutes"
+              name="watch_limit_minutes"
+              min="1"
+              max="480"
+              value="{{ kid_profile.watch_limit_minutes if (kid_profile and kid_profile.watch_limit_minutes is not none) else 60 }}"
+              required
+            />
+            <span>min</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="wellness-btn" id="btn-save-wellness">Save Wellness Settings</button>
+    </form>
+  </div>
+
+  <!-- ── Live Watch Time Monitor Card ── -->
+  <div class="watch-time-card" id="watch-time-card">
+    <div class="watch-time-header">
+      <h2><span class="live-dot"></span> ⏱ Daily Watch Time</h2>
+      <button class="btn-reset" id="btn-reset-time" title="Reset today's watch time">↺ Reset</button>
+    </div>
+    <div id="live-time-display">
+      <span id="time-minutes">0</span><span class="time-unit">m</span>
+      <span id="time-seconds">0</span><span class="time-unit">s</span>
+    </div>
+    <div class="watch-progress-wrap">
+      <div id="watch-progress-bar"></div>
+    </div>
+    <div class="watch-limit-label">
+      <span id="watch-used-label">0 min used</span>
+      <span id="watch-limit-label">Limit: {{ kid_profile.watch_limit_minutes if (kid_profile and kid_profile.watch_limit_minutes is not none) else 60 }} min</span>
+    </div>
+    <a href="{{ url_for('metrics') }}" class="btn-metrics" id="btn-metrics-analytics">View Detailed Analytics 📊</a>
   </div>
 
   <div class="section">
@@ -548,6 +906,58 @@
       var isDark = document.body.classList.contains('dark-theme');
       localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
       applyTheme(!isDark);
+    });
+  })();
+
+  // ── Live Watch Time Polling ────────────────────────────────────────────
+  (function () {
+    var minutesEl = document.getElementById('time-minutes');
+    var secondsEl = document.getElementById('time-seconds');
+    var progressBar = document.getElementById('watch-progress-bar');
+    var usedLabel = document.getElementById('watch-used-label');
+    var limitLabel = document.getElementById('watch-limit-label');
+    var resetBtn = document.getElementById('btn-reset-time');
+
+    function updateDisplay(totalSeconds, limitMinutes) {
+      var mins = Math.floor(totalSeconds / 60);
+      var secs = totalSeconds % 60;
+      minutesEl.textContent = mins;
+      secondsEl.textContent = secs;
+
+      var limitSecs = limitMinutes * 60;
+      var pct = limitSecs > 0 ? Math.min((totalSeconds / limitSecs) * 100, 100) : 0;
+      progressBar.style.width = pct + '%';
+
+      progressBar.classList.remove('warn', 'exceeded');
+      if (pct >= 100) {
+        progressBar.classList.add('exceeded');
+      } else if (pct >= 75) {
+        progressBar.classList.add('warn');
+      }
+
+      usedLabel.textContent = mins + ' min used';
+      limitLabel.textContent = 'Limit: ' + limitMinutes + ' min';
+    }
+
+    function pollTime() {
+      fetch('/api/get_time')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          updateDisplay(data.current_watch_time_seconds || 0, data.watch_limit_minutes || 60);
+        })
+        .catch(function () { /* silent retry on next interval */ });
+    }
+
+    // Poll every 5 seconds
+    pollTime();
+    setInterval(pollTime, 5000);
+
+    // Reset button
+    resetBtn.addEventListener('click', function () {
+      if (!confirm('Reset daily watch time to zero?')) return;
+      fetch('/api/reset_time', { method: 'POST' })
+        .then(function () { pollTime(); })
+        .catch(function () { });
     });
   })();
 </script>

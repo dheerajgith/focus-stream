@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Stream — Who's Watching?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design tokens — Organic Celestial ─────────────── */
+    :root {
+      --bg:         #FAF9F5;
+      --surface:    #F0EEE6;
+      --card:       #FDFCF8;
+      --border:     rgba(46, 71, 45, 0.14);
+      --accent:     #2E472D;
+      --accent2:    #4A5D23;
+      --terracotta: #C15F3C;
+      --text:       #141413;
+      --muted:      #6B6558;
+      --radius:     18px;
+      --shadow-sm:  0 2px 6px rgba(46,71,45,.08);
+      --shadow-md:  0 8px 30px rgba(46,71,45,.12);
+      --shadow-glow: 0 0 25px rgba(46, 71, 45, 0.25);
+      --nav-bg:     rgba(250,249,245,0.88);
+      --dot1:       rgba(46,71,45,.18);
+      --dot2:       rgba(193,95,60,.12);
+      --dot3:       rgba(46,71,45,.10);
+      --avatar-bg-parent: linear-gradient(135deg, #E6ECE2 0%, #D3DEC9 100%);
+      --avatar-bg-kid:    linear-gradient(135deg, #FBEFE8 0%, #F5DDD0 100%);
+    }
+
+    body.dark-theme {
+      --bg:         #0B0D17;
+      --surface:    #131629;
+      --card:       #181B2E;
+      --border:     rgba(0,240,255,.14);
+      --accent:     #00F0FF;
+      --accent2:    #B026FF;
+      --terracotta: #FF6B6B;
+      --text:       #E8F4FD;
+      --muted:      #7B8DB0;
+      --shadow-sm:  0 2px 6px rgba(0,240,255,.08);
+      --shadow-md:  0 10px 32px rgba(0,240,255,.12);
+      --shadow-glow: 0 0 30px rgba(0, 240, 255, 0.35);
+      --nav-bg:     rgba(11,13,23,0.88);
+      --dot1:       rgba(0,240,255,.20);
+      --dot2:       rgba(176,38,255,.12);
+      --dot3:       rgba(0,240,255,.08);
+      --avatar-bg-parent: linear-gradient(135deg, #16243A 0%, #0F1B2C 100%);
+      --avatar-bg-kid:    linear-gradient(135deg, #2D1B36 0%, #1E1229 100%);
+    }
+
+    /* ── Body & Constellation Background ───────────────── */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle, var(--dot1) 1.2px, transparent 1.2px),
+        radial-gradient(circle, var(--dot2) 1.2px, transparent 1.2px),
+        radial-gradient(circle, var(--dot3) 1.2px, transparent 1.2px);
+      background-size: 80px 80px, 130px 130px, 200px 200px;
+      background-position: 0 0, 40px 50px, 90px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color .3s, color .3s;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ── Top Bar ────────────────────────────────────────── */
+    header {
+      width: 100%;
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 10;
+    }
+
+    .brand-logo {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #theme-toggle {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      transition: border-color .2s, background .2s, transform .2s, box-shadow .2s;
+    }
+    #theme-toggle:hover {
+      border-color: var(--accent);
+      transform: rotate(20deg) scale(1.08);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* ── Main Hero Container ───────────────────────────── */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 24px 60px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .portal-header {
+      margin-bottom: 44px;
+      max-width: 600px;
+      animation: fadeInDown 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .portal-header h1 {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 2.75rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      line-height: 1.15;
+    }
+
+    .portal-header p {
+      font-size: 1.05rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* ── Flashed Alert ─────────────────────────────────── */
+    .flash-alert {
+      margin-bottom: 28px;
+      padding: 12px 24px;
+      background: rgba(193, 95, 60, 0.12);
+      border: 1.5px solid var(--terracotta);
+      border-radius: 12px;
+      color: var(--terracotta);
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      animation: shake 0.45s ease-in-out both;
+    }
+
+    /* ── Profiles Grid ─────────────────────────────────── */
+    .profiles-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 36px;
+      max-width: 900px;
+      width: 100%;
+      animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    /* ── Profile Card ──────────────────────────────────── */
+    .profile-card-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 190px;
+    }
+
+    .profile-card {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      outline: none;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .avatar-box {
+      width: 154px;
+      height: 154px;
+      border-radius: 26px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.28s ease;
+    }
+
+    .profile-card:hover .avatar-box,
+    .profile-card:focus-visible .avatar-box,
+    .profile-card.active .avatar-box {
+      transform: translateY(-8px) scale(1.03);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-glow), var(--shadow-md);
+    }
+
+    /* Custom Avatar Artwork */
+    .avatar-box.parent-avatar {
+      background: var(--avatar-bg-parent);
+    }
+    .avatar-box.kid-avatar {
+      background: var(--avatar-bg-kid);
+    }
+
+    .avatar-icon {
+      font-size: 3.5rem;
+      user-select: none;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12));
+      transition: transform 0.25s ease;
+    }
+
+    .profile-card:hover .avatar-icon {
+      transform: scale(1.08);
+    }
+
+    .profile-meta {
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    .profile-name {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      transition: color 0.2s ease;
+    }
+
+    .profile-card:hover .profile-name,
+    .profile-card.active .profile-name {
+      color: var(--accent);
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .role-badge.parent-badge {
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    .role-badge.kid-badge {
+      color: var(--terracotta);
+      border-color: rgba(193, 95, 60, 0.25);
+    }
+
+    /* ── PIN Entry Popover / Tray ───────────────────────── */
+    .pin-tray {
+      width: 100%;
+      margin-top: 16px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-md);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      animation: expandTray 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .pin-tray.open {
+      display: flex;
+    }
+
+    .pin-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .pin-input {
+      width: 120px;
+      height: 44px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 10px;
+      text-align: center;
+      color: var(--text);
+      outline: none;
+      padding-left: 10px; /* Offset spacing centering */
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .pin-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(46, 71, 45, 0.15);
+    }
+    body.dark-theme .pin-input:focus {
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.2);
+    }
+
+    .pin-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      width: 100%;
+    }
+
+    .btn-pin-submit {
+      flex: 1;
+      height: 36px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    body.dark-theme .btn-pin-submit {
+      color: #0b0d17;
+    }
+    .btn-pin-submit:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-pin-cancel {
+      width: 36px;
+      height: 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-pin-cancel:hover {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    /* ── Footer ─────────────────────────────────────────── */
+    footer {
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    /* ── Animations ─────────────────────────────────────── */
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes expandTray {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 18px 24px; }
+      .portal-header h1 { font-size: 2.1rem; }
+      .profiles-grid { gap: 24px; }
+      .profile-card-wrapper { width: 150px; }
+      .avatar-box { width: 130px; height: 130px; }
+      .avatar-icon { font-size: 2.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('index') }}" class="brand-logo" aria-label="Focus Stream Home">
+      ⚡ Focus Stream
+    </a>
+    <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+  </header>
+
+  <main>
+    <div class="portal-header">
+      <h1>Who's Watching?</h1>
+      <p>Select your profile to enter your distraction-free portal.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash-alert" role="alert">
+            <span>⚠️</span>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="profiles-grid">
+      {% for profile in profiles %}
+        <div class="profile-card-wrapper" id="profile-wrap-{{ profile.id }}">
+          
+          {% if profile.role == 'kid' %}
+            <!-- Kid Profile: Instant single-click authorization -->
+            <form id="kid-form-{{ profile.id }}" method="POST" action="{{ url_for('auth') }}">
+              <input type="hidden" name="profile_id" value="{{ profile.id }}" />
+              <input type="hidden" name="role" value="kid" />
+              <button
+                type="submit"
+                class="profile-card"
+                id="profile-btn-{{ profile.id }}"
+                aria-label="Enter as {{ profile.name }} (Kid Profile)"
+              >
+                <div class="avatar-box kid-avatar">
+                  <div class="avatar-icon">🚀</div>
+                </div>
+                <div class="profile-meta">
+                  <div class="profile-name">{{ profile.name }}</div>
+                  <span class="role-badge kid-badge">⭐ Child Portal</span>
+                </div>
+              </button>
+            </form>
+
+          {% else %}
+            <!-- Parent Profile: Requires 4-Digit PIN -->
+            <button
+              type="button"
+              class="profile-card parent-card-btn"
+              id="profile-btn-{{ profile.id }}"
+              data-profile-id="{{ profile.id }}"
+              aria-expanded="false"
+              aria-controls="pin-tray-{{ profile.id }}"
+              aria-label="Enter as {{ profile.name }} (Parent Profile, PIN required)"
+            >
+              <div class="avatar-box parent-avatar">
+                <div class="avatar-icon">🛡️</div>
+              </div>
+              <div class="profile-meta">
+                <div class="profile-name">{{ profile.name }}</div>
+                <span class="role-badge parent-badge">🔒 Parent Mode</span>
+              </div>
+            </button>
+
+            <!-- Sleek Inline PIN Input Tray -->
+            <div class="pin-tray" id="pin-tray-{{ profile.id }}" role="region" aria-label="PIN verification for {{ profile.name }}">
+              <form method="POST" action="{{ url_for('auth') }}" class="pin-form" id="pin-form-{{ profile.id }}">
+                <input type="hidden" name="profile_id" value="{{ profile.id }}" />
+                <input type="hidden" name="role" value="parent" />
+                <div class="pin-label">Enter 4-Digit PIN</div>
+                <input
+                  type="password"
+                  name="pin"
+                  id="pin-input-{{ profile.id }}"
+                  class="pin-input"
+                  maxlength="4"
+                  pattern="\d{4}"
+                  inputmode="numeric"
+                  placeholder="••••"
+                  autocomplete="off"
+                  required
+                  aria-label="4-digit PIN"
+                />
+                <div class="pin-actions">
+                  <button type="submit" class="btn-pin-submit" aria-label="Unlock Dashboard">
+                    Unlock →
+                  </button>
+                  <button type="button" class="btn-pin-cancel" data-target="{{ profile.id }}" aria-label="Cancel PIN entry">
+                    ✕
+                  </button>
+                </div>
+              </form>
+            </div>
+          {% endif %}
+
+        </div>
+      {% endfor %}
+    </div>
+  </main>
+
+  <footer>
+    Organic Celestial Design System &bull; Distraction-Free Streaming
+  </footer>
+
+  <script>
+    // ── Theme Management ──────────────────────────────────────────────
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(dark) {
+        document.body.classList.toggle('dark-theme', dark);
+        if (btn) {
+          btn.textContent = dark ? '☀️' : '🌙';
+          btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+      }
+      var saved = localStorage.getItem('focusstream-theme');
+      applyTheme(saved === 'dark');
+
+      if (btn) {
+        btn.addEventListener('click', function() {
+          var isDark = document.body.classList.contains('dark-theme');
+          localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
+          applyTheme(!isDark);
+        });
+      }
+    })();
+
+    // ── Parent Profile PIN Tray Interaction ──────────────────────────
+    document.addEventListener('DOMContentLoaded', function() {
+      var parentButtons = document.querySelectorAll('.parent-card-btn');
+
+      parentButtons.forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          var profileId = this.getAttribute('data-profile-id');
+          var tray = document.getElementById('pin-tray-' + profileId);
+          var pinInput = document.getElementById('pin-input-' + profileId);
+
+          // Close any other open PIN trays
+          document.querySelectorAll('.pin-tray').forEach(function(otherTray) {
+            if (otherTray !== tray) {
+              otherTray.classList.remove('open');
+            }
+          });
+          document.querySelectorAll('.parent-card-btn').forEach(function(otherBtn) {
+            if (otherBtn !== btn) {
+              otherBtn.classList.remove('active');
+              otherBtn.setAttribute('aria-expanded', 'false');
+            }
+          });
+
+          // Toggle current tray
+          var isOpen = tray.classList.toggle('open');
+          btn.classList.toggle('active', isOpen);
+          btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+          if (isOpen && pinInput) {
+            pinInput.value = '';
+            setTimeout(function() {
+              pinInput.focus();
+            }, 100);
+          }
+        });
+      });
+
+      // Cancel button handler
+      document.querySelectorAll('.btn-pin-cancel').forEach(function(cancelBtn) {
+        cancelBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          var profileId = this.getAttribute('data-target');
+          var tray = document.getElementById('pin-tray-' + profileId);
+          var parentBtn = document.getElementById('profile-btn-' + profileId);
+
+          if (tray) tray.classList.remove('open');
+          if (parentBtn) {
+            parentBtn.classList.remove('active');
+            parentBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // Optional auto-submit when 4 digits are entered
+      document.querySelectorAll('.pin-input').forEach(function(input) {
+        input.addEventListener('input', function() {
+          // Allow only numeric digits
+          this.value = this.value.replace(/\D/g, '');
+          if (this.value.length === 4) {
+            var form = this.closest('form');
+            if (form) {
+              form.submit();
+            }
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

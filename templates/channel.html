@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Stream — {{ channel.title }}</title>
+  <meta name="description" content="Videos from {{ channel.title }} in your Focus Stream library." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design tokens — Light ───────────────────────────── */
+    :root {
+      --bg:         #FAF9F5;
+      --surface:    #F0EEE6;
+      --card:       #FDFCF8;
+      --border:     rgba(46, 71, 45, 0.14);
+      --accent:     #2E472D;
+      --accent2:    #4A5D23;
+      --terracotta: #C15F3C;
+      --text:       #141413;
+      --muted:      #6B6558;
+      --radius:     14px;
+      --shadow-sm:  0 1px 3px rgba(46,71,45,.08), 0 4px 12px rgba(46,71,45,.05);
+      --shadow-md:  0 2px 8px rgba(46,71,45,.10), 0 16px 40px rgba(46,71,45,.07);
+      --nav-bg:     rgba(250,249,245,0.88);
+      --dot1:       rgba(46,71,45,.18);
+      --dot2:       rgba(193,95,60,.12);
+      --dot3:       rgba(46,71,45,.10);
+    }
+    body.dark-theme {
+      --bg:         #0B0D17;
+      --surface:    #131629;
+      --card:       #181B2E;
+      --border:     rgba(0,240,255,.12);
+      --accent:     #00F0FF;
+      --accent2:    #B026FF;
+      --terracotta: #FF6B6B;
+      --text:       #E8F4FD;
+      --muted:      #7B8DB0;
+      --shadow-sm:  0 1px 3px rgba(0,240,255,.06), 0 4px 12px rgba(176,38,255,.05);
+      --shadow-md:  0 2px 8px rgba(0,240,255,.08), 0 16px 40px rgba(176,38,255,.07);
+      --nav-bg:     rgba(11,13,23,0.88);
+      --dot1:       rgba(0,240,255,.20);
+      --dot2:       rgba(176,38,255,.12);
+      --dot3:       rgba(0,240,255,.08);
+    }
+
+    /* ── Body + constellation background ────────────────── */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle, var(--dot1) 1px, transparent 1px),
+        radial-gradient(circle, var(--dot2) 1px, transparent 1px),
+        radial-gradient(circle, var(--dot3) 1px, transparent 1px);
+      background-size: 80px 80px, 130px 130px, 200px 200px;
+      background-position: 0 0, 40px 50px, 90px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      transition: filter 0.8s ease, background-color .3s, color .3s;
+    }
+
+    /* ── Nav ────────────────────────────────────────────── */
+    nav {
+      width: 100%;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .84rem;
+      font-weight: 500;
+      margin-left: 24px;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--accent); font-weight: 600; }
+
+    /* ── Theme toggle ───────────────────────────────────── */
+    #theme-toggle {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .15s;
+      color: var(--text);
+      flex-shrink: 0;
+      margin-left: 0;
+      margin-right: 4px;
+    }
+    #theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--surface);
+      transform: rotate(20deg) scale(1.1);
+    }
+
+    /* ── Channel banner / page header ───────────────────── */
+    .page-header {
+      padding: 44px 40px 8px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .channel-banner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 32px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative accent stripe */
+    .channel-banner::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--accent), var(--terracotta));
+      border-radius: 4px 0 0 4px;
+    }
+
+    .channel-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--terracotta));
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(46,71,45,.18);
+    }
+
+    .channel-info { flex: 1; min-width: 0; }
+
+    .channel-label {
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--terracotta);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: 4px;
+    }
+
+    .channel-banner h1 {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .channel-stat {
+      color: var(--muted);
+      font-size: .84rem;
+      margin-top: 6px;
+    }
+
+    .channel-yt-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      transition: background .2s, border-color .2s, color .2s;
+      flex-shrink: 0;
+    }
+    .channel-yt-link:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ── Feed grid ───────────────────────────────────────── */
+    .feed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+      padding: 32px 40px 64px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ── Video card ─────────────────────────────────────── */
+    .video-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      box-shadow: var(--shadow-sm);
+      transition: transform .22s ease, border-color .22s, box-shadow .22s;
+    }
+    .video-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(46, 71, 45, .3);
+      box-shadow: var(--shadow-md);
+    }
+    body.dark-theme .video-card:hover {
+      border-color: rgba(0, 240, 255, .3);
+    }
+
+    /* ── Thumbnail ─────────────────────────────────────── */
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .4s ease;
+    }
+    .video-card:hover .thumb-wrap img { transform: scale(1.04); }
+
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 20, 19, 0);
+      transition: background .22s;
+    }
+    .video-card:hover .play-overlay { background: rgba(20, 20, 19, .35); }
+
+    .play-btn {
+      width: 52px;
+      height: 52px;
+      background: var(--terracotta);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transform: scale(.8);
+      transition: opacity .22s, transform .22s;
+      box-shadow: 0 4px 16px rgba(193,95,60,.4);
+    }
+    .video-card:hover .play-btn { opacity: 1; transform: scale(1); }
+    .play-btn svg { width: 22px; height: 22px; fill: #fff; margin-left: 3px; }
+
+    /* ── Card body ──────────────────────────────────────── */
+    .card-body { padding: 14px 16px 18px; }
+
+    .channel-tag {
+      font-size: .68rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 6px;
+    }
+
+    .video-title {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: .9rem;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ── Empty state ────────────────────────────────────── */
+    .empty {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 80px 0;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty h2 {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .empty p { font-size: .9rem; margin-bottom: 24px; }
+
+    .btn-outline {
+      display: inline-block;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 10px 24px;
+      font-size: .875rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .2s, color .2s;
+      letter-spacing: .01em;
+    }
+    .btn-outline:hover { background: var(--accent); color: #fff; }
+
+    /* ── Circadian Rhythm & Vision Accessibility Modes ── */
+    .reading-mode {
+      filter: sepia(40%) contrast(90%) brightness(90%);
+      transition: filter 0.8s ease;
+    }
+    .grayscale-mode {
+      filter: grayscale(100%);
+      transition: filter 0.8s ease;
+    }
+
+    .mode-btn {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: 6px;
+      transition: border-color .2s, background .2s, transform .15s, color .2s;
+      white-space: nowrap;
+    }
+    .mode-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    body.dark-theme .mode-btn.active {
+      color: #0b0d17;
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 14px 20px; }
+      .page-header { padding: 28px 20px 8px; }
+      .channel-banner { padding: 20px; gap: 14px; }
+      .channel-banner h1 { font-size: 1.3rem; }
+      .feed-grid { padding: 20px 20px 48px; gap: 16px; }
+      .channel-yt-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('feed') }}" class="logo">⚡ Focus Stream</a>
+    <div class="nav-links">
+      <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+      <button id="btn-reading" class="mode-btn" type="button" aria-label="Toggle Reading Mode" title="Toggle Reading Mode">📖 Reading Mode</button>
+      <button id="btn-grayscale" class="mode-btn" type="button" aria-label="Toggle Grayscale Mode" title="Toggle Grayscale Mode">⚪ Grayscale</button>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('feed') }}">Feed</a>
+      <a href="{{ url_for('search') }}">Search</a>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <div class="channel-banner" id="channel-banner">
+      <div class="channel-avatar" aria-hidden="true">📺</div>
+      <div class="channel-info">
+        <div class="channel-label">Creator Channel</div>
+        <h1>{{ channel.title }}</h1>
+        <p class="channel-stat">
+          {{ videos | length }} video{{ 's' if videos | length != 1 }} in your library
+        </p>
+      </div>
+      <a
+        href="https://www.youtube.com/channel/{{ channel.channel_id }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="channel-yt-link"
+        id="channel-yt-btn"
+        aria-label="Open {{ channel.title }} on YouTube"
+      >
+        ▶ YouTube
+      </a>
+    </div>
+  </div>
+
+  <div class="feed-grid">
+    {% if videos %}
+      {% for video in videos %}
+        <a href="{{ url_for('play', video_id=video.video_id) }}" class="video-card" id="card-{{ video.video_id }}">
+          <div class="thumb-wrap">
+            <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}" loading="lazy" />
+            <div class="play-overlay">
+              <div class="play-btn">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="channel-tag">{{ channel.title }}</div>
+            <div class="video-title">{{ video.title }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">🎬</div>
+        <h2>No videos yet</h2>
+        <p>No videos from {{ channel.title }} have been synced to your library.</p>
+        <a href="{{ url_for('dashboard') }}" class="btn-outline">Go to Dashboard</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(dark) {
+        document.body.classList.toggle('dark-theme', dark);
+        btn.textContent = dark ? '☀️' : '🌙';
+        btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      }
+      var saved = localStorage.getItem('focusstream-theme');
+      applyTheme(saved === 'dark');
+      btn.addEventListener('click', function() {
+        var isDark = document.body.classList.contains('dark-theme');
+        localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
+        applyTheme(!isDark);
+      });
+    })();
+
+    // ── Circadian Rhythm & Vision Accessibility (DOMContentLoaded) ──
+    document.addEventListener('DOMContentLoaded', function() {
+      const windDownHour = parseInt('{{ wind_down_hour|default(18) }}', 10);
+      const sleepHour = parseInt('{{ sleep_hour|default(20) }}', 10);
+      const wakeHour = parseInt('{{ wake_hour|default(6) }}', 10);
+
+      var btnReading = document.getElementById('btn-reading');
+      var btnGrayscale = document.getElementById('btn-grayscale');
+
+      function updateModeButtons() {
+        var isReading = document.body.classList.contains('reading-mode');
+        var isGrayscale = document.body.classList.contains('grayscale-mode');
+
+        if (btnReading) {
+          btnReading.classList.toggle('active', isReading);
+          btnReading.setAttribute('aria-pressed', isReading ? 'true' : 'false');
+        }
+        if (btnGrayscale) {
+          btnGrayscale.classList.toggle('active', isGrayscale);
+          btnGrayscale.setAttribute('aria-pressed', isGrayscale ? 'true' : 'false');
+        }
+      }
+
+      // Manual Logic: Reading Mode Button
+      if (btnReading) {
+        btnReading.addEventListener('click', function() {
+          if (document.body.classList.contains('reading-mode')) {
+            document.body.classList.remove('reading-mode');
+            localStorage.setItem('viewMode', 'default');
+          } else {
+            document.body.classList.remove('grayscale-mode');
+            document.body.classList.add('reading-mode');
+            localStorage.setItem('viewMode', 'reading');
+          }
+          updateModeButtons();
+        });
+      }
+
+      // Manual Logic: Grayscale Mode Button
+      if (btnGrayscale) {
+        btnGrayscale.addEventListener('click', function() {
+          if (document.body.classList.contains('grayscale-mode')) {
+            document.body.classList.remove('grayscale-mode');
+            localStorage.setItem('viewMode', 'default');
+          } else {
+            document.body.classList.remove('reading-mode');
+            document.body.classList.add('grayscale-mode');
+            localStorage.setItem('viewMode', 'grayscale');
+          }
+          updateModeButtons();
+        });
+      }
+
+      // Automatic Logic & Initial State Restoration
+      var savedMode = localStorage.getItem('viewMode');
+
+      if (savedMode === 'reading') {
+        document.body.classList.remove('grayscale-mode');
+        document.body.classList.add('reading-mode');
+      } else if (savedMode === 'grayscale') {
+        document.body.classList.remove('reading-mode');
+        document.body.classList.add('grayscale-mode');
+      } else {
+        // Dynamic Circadian Fallback based on Kid Profile schedule
+        var currentHour = new Date().getHours();
+        if (currentHour >= sleepHour || currentHour < wakeHour) {
+          document.body.classList.remove('reading-mode');
+          document.body.classList.add('grayscale-mode');
+        } else if (currentHour >= windDownHour) {
+          document.body.classList.remove('grayscale-mode');
+          document.body.classList.add('reading-mode');
+        } else {
+          document.body.classList.remove('reading-mode', 'grayscale-mode');
+        }
+      }
+
+      updateModeButtons();
+    });
+  </script>
+</body>
+</html>

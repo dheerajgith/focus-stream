@@ -60,13 +60,13 @@
       background-position: 0 0, 40px 50px, 90px 20px;
       color: var(--text);
       min-height: 100vh;
-      transition: background-color .3s, color .3s;
+      transition: filter 0.8s ease, background-color .3s, color .3s;
     }
 
     /* ── Nav ────────────────────────────────────────────── */
     nav {
       width: 100%;
-      padding: 16px 40px;
+      padding: 14px 40px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -100,6 +100,56 @@
     }
     .nav-links a:hover { color: var(--text); }
     .nav-links a.active { color: var(--accent); font-weight: 600; }
+
+    /* ── Nav Search Form ──────────────────────────────── */
+    .nav-search-form {
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px 4px 14px;
+      margin-left: 20px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .nav-search-form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(46,71,45,.10);
+    }
+    body.dark-theme .nav-search-form:focus-within {
+      box-shadow: 0 0 0 3px rgba(0,240,255,.10);
+    }
+    .nav-search-input {
+      border: none;
+      background: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: .82rem;
+      width: 170px;
+      transition: width .2s ease;
+    }
+    .nav-search-input::placeholder {
+      color: var(--muted);
+      opacity: .8;
+    }
+    .nav-search-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .88rem;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: color .2s, transform .15s;
+    }
+    .nav-search-btn:hover {
+      color: var(--accent);
+      transform: scale(1.1);
+    }
 
     /* ── Page header ────────────────────────────────────── */
     .page-header { padding: 44px 40px 8px; max-width: 1400px; margin: 0 auto; }
@@ -145,6 +195,9 @@
       transform: translateY(-6px);
       border-color: rgba(46, 71, 45, .3);
       box-shadow: var(--shadow-md);
+    }
+    body.dark-theme .video-card:hover {
+      border-color: rgba(0, 240, 255, .3);
     }
 
     /* ── Thumbnail ─────────────────────────────────────── */
@@ -192,13 +245,19 @@
     /* ── Card body ──────────────────────────────────────── */
     .card-body { padding: 14px 16px 18px; }
 
-    .channel-tag {
+    .channel-link {
       font-size: .68rem;
       font-weight: 700;
       color: var(--accent);
       text-transform: uppercase;
       letter-spacing: .07em;
       margin-bottom: 6px;
+      text-decoration: none;
+      display: inline-block;
+      transition: color .15s;
+    }
+    .channel-link:hover {
+      color: var(--terracotta);
     }
 
     .video-title {
@@ -209,6 +268,7 @@
       color: var(--text);
       display: -webkit-box;
       -webkit-line-clamp: 2;
+      line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -271,15 +331,61 @@
       background: var(--surface);
       transform: rotate(20deg) scale(1.1);
     }
+    /* ── Circadian Rhythm & Vision Accessibility Modes ── */
+    .reading-mode {
+      filter: sepia(40%) contrast(90%) brightness(90%);
+      transition: filter 0.8s ease;
+    }
+    .grayscale-mode {
+      filter: grayscale(100%);
+      transition: filter 0.8s ease;
+    }
+
+    .mode-btn {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: 6px;
+      transition: border-color .2s, background .2s, transform .15s, color .2s;
+      white-space: nowrap;
+    }
+    .mode-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    body.dark-theme .mode-btn.active {
+      color: #0b0d17;
+    }
   </style>
 </head>
 <body>
   <nav>
-    <span class="logo">⚡ Focus Stream</span>
+    <a href="{{ url_for('feed') }}" class="logo" style="text-decoration: none;">⚡ Focus Stream</a>
     <div class="nav-links">
       <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+      <button id="btn-reading" class="mode-btn" type="button" aria-label="Toggle Reading Mode" title="Toggle Reading Mode">📖 Reading Mode</button>
+      <button id="btn-grayscale" class="mode-btn" type="button" aria-label="Toggle Grayscale Mode" title="Toggle Grayscale Mode">⚪ Grayscale</button>
+      <form method="GET" action="{{ url_for('search') }}" class="nav-search-form" role="search">
+        <input type="text" name="q" placeholder="Search curated videos..." class="nav-search-input" autocomplete="off" />
+        <button type="submit" class="nav-search-btn" aria-label="Search">🔍</button>
+      </form>
       <a href="{{ url_for('dashboard') }}">Dashboard</a>
       <a href="{{ url_for('feed') }}" class="active">Feed</a>
+      <a href="{{ url_for('search') }}">Search</a>
     </div>
   </nav>
 
@@ -291,7 +397,7 @@
   <div class="feed-grid">
     {% if videos %}
       {% for video, channel in videos %}
-        <a href="{{ url_for('play', video_id=video.video_id) }}" class="video-card" id="card-{{ video.video_id }}">
+        <div class="video-card" id="card-{{ video.video_id }}" data-href="{{ url_for('play', video_id=video.video_id) }}" role="link" tabindex="0">
           <div class="thumb-wrap">
             <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}" loading="lazy" />
             <div class="play-overlay">
@@ -301,10 +407,10 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="channel-tag">{{ channel.title }}</div>
+            <a href="{{ url_for('channel', channel_id=channel.channel_id) }}" class="channel-link">{{ channel.title }}</a>
             <div class="video-title">{{ video.title }}</div>
           </div>
-        </a>
+        </div>
       {% endfor %}
     {% else %}
       <div class="empty">
@@ -315,22 +421,119 @@
       </div>
     {% endif %}
   </div>
-</body>
-<script>
-  (function() {
-    var btn = document.getElementById('theme-toggle');
-    function applyTheme(dark) {
-      document.body.classList.toggle('dark-theme', dark);
-      btn.textContent = dark ? '☀️' : '🌙';
-      btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-    }
-    var saved = localStorage.getItem('focusstream-theme');
-    applyTheme(saved === 'dark');
-    btn.addEventListener('click', function() {
-      var isDark = document.body.classList.contains('dark-theme');
-      localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
-      applyTheme(!isDark);
+
+  <script>
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(dark) {
+        document.body.classList.toggle('dark-theme', dark);
+        btn.textContent = dark ? '☀️' : '🌙';
+        btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      }
+      var saved = localStorage.getItem('focusstream-theme');
+      applyTheme(saved === 'dark');
+      btn.addEventListener('click', function() {
+        var isDark = document.body.classList.contains('dark-theme');
+        localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
+        applyTheme(!isDark);
+      });
+    })();
+
+    // ── Card click delegation (play video, unless clicking channel link) ────
+    (function() {
+      document.querySelectorAll('.video-card[data-href]').forEach(function(card) {
+        card.addEventListener('click', function(e) {
+          if (e.target.closest('a')) return;
+          window.location.href = card.getAttribute('data-href');
+        });
+        card.addEventListener('keydown', function(e) {
+          if (e.target.closest('a')) return;
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            e.preventDefault();
+            window.location.href = card.getAttribute('data-href');
+          }
+        });
+      });
+    })();
+
+    // ── Circadian Rhythm & Vision Accessibility (DOMContentLoaded) ──
+    document.addEventListener('DOMContentLoaded', function() {
+      const windDownHour = parseInt('{{ wind_down_hour|default(18) }}', 10);
+      const sleepHour = parseInt('{{ sleep_hour|default(20) }}', 10);
+      const wakeHour = parseInt('{{ wake_hour|default(6) }}', 10);
+
+      var btnReading = document.getElementById('btn-reading');
+      var btnGrayscale = document.getElementById('btn-grayscale');
+
+      function updateModeButtons() {
+        var isReading = document.body.classList.contains('reading-mode');
+        var isGrayscale = document.body.classList.contains('grayscale-mode');
+
+        if (btnReading) {
+          btnReading.classList.toggle('active', isReading);
+          btnReading.setAttribute('aria-pressed', isReading ? 'true' : 'false');
+        }
+        if (btnGrayscale) {
+          btnGrayscale.classList.toggle('active', isGrayscale);
+          btnGrayscale.setAttribute('aria-pressed', isGrayscale ? 'true' : 'false');
+        }
+      }
+
+      // Manual Logic: Reading Mode Button
+      if (btnReading) {
+        btnReading.addEventListener('click', function() {
+          if (document.body.classList.contains('reading-mode')) {
+            document.body.classList.remove('reading-mode');
+            localStorage.setItem('viewMode', 'default');
+          } else {
+            document.body.classList.remove('grayscale-mode');
+            document.body.classList.add('reading-mode');
+            localStorage.setItem('viewMode', 'reading');
+          }
+          updateModeButtons();
+        });
+      }
+
+      // Manual Logic: Grayscale Mode Button
+      if (btnGrayscale) {
+        btnGrayscale.addEventListener('click', function() {
+          if (document.body.classList.contains('grayscale-mode')) {
+            document.body.classList.remove('grayscale-mode');
+            localStorage.setItem('viewMode', 'default');
+          } else {
+            document.body.classList.remove('reading-mode');
+            document.body.classList.add('grayscale-mode');
+            localStorage.setItem('viewMode', 'grayscale');
+          }
+          updateModeButtons();
+        });
+      }
+
+      // Automatic Logic & Initial State Restoration
+      var savedMode = localStorage.getItem('viewMode');
+
+      if (savedMode === 'reading') {
+        document.body.classList.remove('grayscale-mode');
+        document.body.classList.add('reading-mode');
+      } else if (savedMode === 'grayscale') {
+        document.body.classList.remove('reading-mode');
+        document.body.classList.add('grayscale-mode');
+      } else {
+        // Dynamic Circadian Fallback based on Kid Profile schedule
+        var currentHour = new Date().getHours();
+        if (currentHour >= sleepHour || currentHour < wakeHour) {
+          document.body.classList.remove('reading-mode');
+          document.body.classList.add('grayscale-mode');
+        } else if (currentHour >= windDownHour) {
+          document.body.classList.remove('grayscale-mode');
+          document.body.classList.add('reading-mode');
+        } else {
+          document.body.classList.remove('reading-mode', 'grayscale-mode');
+        }
+      }
+
+      updateModeButtons();
     });
-  })();
-</script>
+  </script>
+</body>
 </html>

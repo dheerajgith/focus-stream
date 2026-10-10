@@ -64,7 +64,7 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      transition: background-color .3s, color .3s;
+      transition: filter 0.8s ease, background-color .3s, color .3s;
     }
 
     /* ── Nav ────────────────────────────────────────────── */
@@ -350,17 +350,200 @@
       background: var(--surface);
       transform: rotate(20deg) scale(1.1);
     }
+
+    /* ── Circadian Rhythm & Vision Accessibility Modes ── */
+    .reading-mode {
+      filter: sepia(40%) contrast(90%) brightness(90%);
+      transition: filter 0.8s ease;
+    }
+    .grayscale-mode {
+      filter: grayscale(100%);
+      transition: filter 0.8s ease;
+    }
+
+    .mode-btn {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: 6px;
+      transition: border-color .2s, background .2s, transform .15s, color .2s;
+      white-space: nowrap;
+    }
+    .mode-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    body.dark-theme .mode-btn.active {
+      color: #0b0d17;
+    }
+
+    /* ── Lock Screen Overlay ────────────────────────────── */
+    #lock-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, .65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+      padding: 40px;
+      animation: lockFadeIn .5s ease;
+    }
+    #lock-screen.active {
+      display: flex;
+    }
+    @keyframes lockFadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .lock-icon {
+      font-size: 4rem;
+      margin-bottom: 18px;
+      animation: lockBounce 1s ease;
+    }
+    @keyframes lockBounce {
+      0%   { transform: scale(0); opacity: 0; }
+      50%  { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .lock-title {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -.02em;
+    }
+    .lock-subtitle {
+      font-size: 1rem;
+      color: rgba(255,255,255,.7);
+      max-width: 400px;
+      line-height: 1.6;
+    }
+
+    /* ── Player-page blur when locked ────────────────── */
+    .player-page.locked {
+      filter: blur(15px);
+      pointer-events: none;
+      user-select: none;
+      transition: filter .5s ease;
+    }
+
+    /* ── Mini watch time indicator (nav) ─────────────── */
+    .watch-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 12px;
+    }
+    .watch-indicator .wi-dot {
+      width: 6px; height: 6px;
+      background: #22C55E;
+      border-radius: 50%;
+      animation: pulse-live 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,.4); }
+      50%       { opacity: .6; box-shadow: 0 0 0 4px rgba(34,197,94,0); }
+    }
+    .watch-indicator.warning { color: #F59E0B; }
+    .watch-indicator.warning .wi-dot { background: #F59E0B; }
+    .watch-indicator.danger { color: #EF4444; }
+    .watch-indicator.danger .wi-dot { background: #EF4444; }
+
+    /* ── Wellness Nudge Toast ────────────────────────────── */
+    #wellness-toast {
+      position: fixed;
+      top: 30px;
+      left: 50%;
+      transform: translate(-50%, -100px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10000;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      box-shadow: 0 10px 35px -5px rgba(0, 240, 255, 0.25), 0 0 15px rgba(0, 240, 255, 0.2);
+      border-radius: 9999px;
+      padding: 12px 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: #E8F4FD;
+      font-size: 0.9rem;
+      font-weight: 500;
+      font-family: 'Inter', system-ui, sans-serif;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #wellness-toast.show-toast {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #wellness-toast-icon {
+      font-size: 1.35rem;
+      flex-shrink: 0;
+      animation: nudgePulse 2s ease infinite;
+    }
+
+    #wellness-toast-text {
+      line-height: 1.4;
+      letter-spacing: 0.01em;
+    }
+
+    @keyframes nudgePulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.15); }
+    }
   </style>
 </head>
 
 
 <body>
+  <!-- ── Wellness Nudge Toast ── -->
+  <div id="wellness-toast" role="status" aria-live="polite">
+    <span id="wellness-toast-icon">👀</span>
+    <span id="wellness-toast-text">20-20-20 Rule: Look at something 20 feet away for 20 seconds!</span>
+  </div>
   <nav>
-    <span class="logo">⚡ Focus Stream</span>
+    <a href="{{ url_for('feed') }}" class="logo" style="text-decoration: none;">⚡ Focus Stream</a>
     <div class="nav-links">
       <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+      <button id="btn-reading" class="mode-btn" type="button" aria-label="Toggle Reading Mode" title="Toggle Reading Mode">📖 Reading Mode</button>
+      <button id="btn-grayscale" class="mode-btn" type="button" aria-label="Toggle Grayscale Mode" title="Toggle Grayscale Mode">⚪ Grayscale</button>
       <a href="{{ url_for('dashboard') }}">Dashboard</a>
       <a href="{{ url_for('feed') }}">Feed</a>
+      <span class="watch-indicator" id="watch-indicator"><span class="wi-dot"></span> <span id="wi-time">0m</span></span>
     </div>
   </nav>
 
@@ -420,6 +603,13 @@
         <span class="meta-pill">🎛️ Custom controls</span>
       </div>
     </div>
+  </div>
+
+  <!-- Lock Screen Overlay -->
+  <div id="lock-screen">
+    <div class="lock-icon">🔒</div>
+    <div class="lock-title">Daily Time Limit Reached</div>
+    <div class="lock-subtitle">Great job watching today! Time to take a break and do something fun offline. 🌟</div>
   </div>
 
   <!--
@@ -540,24 +730,275 @@
       }
     });
   </script>
-</body>
+  <script>
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(dark) {
+        document.body.classList.toggle('dark-theme', dark);
+        btn.textContent = dark ? '☀️' : '🌙';
+        btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      }
+      var saved = localStorage.getItem('focusstream-theme');
+      applyTheme(saved === 'dark');
+      btn.addEventListener('click', function() {
+        var isDark = document.body.classList.contains('dark-theme');
+        localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
+        applyTheme(!isDark);
+      });
+    })();
 
-<script>
-  (function() {
-    var btn = document.getElementById('theme-toggle');
-    function applyTheme(dark) {
-      document.body.classList.toggle('dark-theme', dark);
-      btn.textContent = dark ? '☀️' : '🌙';
-      btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-    }
-    var saved = localStorage.getItem('focusstream-theme');
-    applyTheme(saved === 'dark');
-    btn.addEventListener('click', function() {
-      var isDark = document.body.classList.contains('dark-theme');
-      localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
-      applyTheme(!isDark);
+    // ── Circadian Rhythm & Vision Accessibility (Dynamic Timers) ──
+    document.addEventListener('DOMContentLoaded', function() {
+      const windDownHour = parseInt('{{ wind_down_hour|default(18) }}', 10);
+      const sleepHour = parseInt('{{ sleep_hour|default(20) }}', 10);
+      const wakeHour = parseInt('{{ wake_hour|default(6) }}', 10);
+
+      var btnReading = document.getElementById('btn-reading');
+      var btnGrayscale = document.getElementById('btn-grayscale');
+
+      function updateModeButtons() {
+        var isReading = document.body.classList.contains('reading-mode');
+        var isGrayscale = document.body.classList.contains('grayscale-mode');
+
+        if (btnReading) {
+          btnReading.classList.toggle('active', isReading);
+          btnReading.setAttribute('aria-pressed', isReading ? 'true' : 'false');
+        }
+        if (btnGrayscale) {
+          btnGrayscale.classList.toggle('active', isGrayscale);
+          btnGrayscale.setAttribute('aria-pressed', isGrayscale ? 'true' : 'false');
+        }
+      }
+
+      // Manual Logic: Reading Mode Button
+      if (btnReading) {
+        btnReading.addEventListener('click', function() {
+          if (document.body.classList.contains('reading-mode')) {
+            document.body.classList.remove('reading-mode');
+            localStorage.setItem('viewMode', 'default');
+          } else {
+            document.body.classList.remove('grayscale-mode');
+            document.body.classList.add('reading-mode');
+            localStorage.setItem('viewMode', 'reading');
+          }
+          updateModeButtons();
+        });
+      }
+
+      // Manual Logic: Grayscale Mode Button
+      if (btnGrayscale) {
+        btnGrayscale.addEventListener('click', function() {
+          if (document.body.classList.contains('grayscale-mode')) {
+            document.body.classList.remove('grayscale-mode');
+            localStorage.setItem('viewMode', 'default');
+          } else {
+            document.body.classList.remove('reading-mode');
+            document.body.classList.add('grayscale-mode');
+            localStorage.setItem('viewMode', 'grayscale');
+          }
+          updateModeButtons();
+        });
+      }
+
+      // Automatic Logic & Initial State Restoration
+      var savedMode = localStorage.getItem('viewMode');
+
+      if (savedMode === 'reading') {
+        document.body.classList.remove('grayscale-mode');
+        document.body.classList.add('reading-mode');
+      } else if (savedMode === 'grayscale') {
+        document.body.classList.remove('reading-mode');
+        document.body.classList.add('grayscale-mode');
+      } else {
+        // Dynamic Circadian Fallback based on Kid Profile schedule
+        var currentHour = new Date().getHours();
+        if (currentHour >= sleepHour || currentHour < wakeHour) {
+          document.body.classList.remove('reading-mode');
+          document.body.classList.add('grayscale-mode');
+        } else if (currentHour >= windDownHour) {
+          document.body.classList.remove('grayscale-mode');
+          document.body.classList.add('reading-mode');
+        } else {
+          document.body.classList.remove('reading-mode', 'grayscale-mode');
+        }
+      }
+
+      updateModeButtons();
     });
-  })();
-</script>
+  </script>
 
+  <!-- ── Watch Time Tracking, Heartbeat & Lockout ────────────────────── -->
+  <script>
+    (function () {
+      // Injected from Flask — daily limit in seconds
+      const timeLimitSeconds = parseInt('{{ watch_limit_minutes|default(60) }}', 10) * 60;
+
+      let localElapsed = 0;        // seconds tracked locally this session
+      let heartbeatAccum = 0;      // seconds since last heartbeat POST
+      let isLocked = false;
+      let trackingInterval = null;
+
+      const playerPage = document.querySelector('.player-page');
+      const lockScreen = document.getElementById('lock-screen');
+      const wiTime = document.getElementById('wi-time');
+      const wiIndicator = document.getElementById('watch-indicator');
+
+      // Fetch initial server time to resume from
+      let serverBaseSeconds = 0;
+      fetch('/api/get_time')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          serverBaseSeconds = data.current_watch_time_seconds || 0;
+          updateIndicator();
+          // Check if already over limit on page load
+          if (serverBaseSeconds >= timeLimitSeconds) {
+            triggerLockout();
+          }
+        })
+        .catch(function () { });
+
+      function totalElapsed() {
+        return serverBaseSeconds + localElapsed;
+      }
+
+      function updateIndicator() {
+        var total = totalElapsed();
+        var mins = Math.floor(total / 60);
+        wiTime.textContent = mins + 'm';
+
+        var pct = timeLimitSeconds > 0 ? (total / timeLimitSeconds) * 100 : 0;
+        wiIndicator.classList.remove('warning', 'danger');
+        if (pct >= 100) {
+          wiIndicator.classList.add('danger');
+        } else if (pct >= 75) {
+          wiIndicator.classList.add('warning');
+        }
+      }
+
+      function sendHeartbeat(seconds) {
+        fetch('/api/sync_time', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ elapsed_seconds: seconds, category_name: "{{ video_category }}" })
+        }).catch(function () { });
+      }
+
+      function triggerLockout() {
+        if (isLocked) return;
+        isLocked = true;
+
+        // Stop tracking
+        if (trackingInterval) {
+          clearInterval(trackingInterval);
+          trackingInterval = null;
+        }
+
+        // Flush any remaining heartbeat
+        if (heartbeatAccum > 0) {
+          sendHeartbeat(heartbeatAccum);
+          heartbeatAccum = 0;
+        }
+
+        // Pause video
+        if (typeof player !== 'undefined' && player && player.pauseVideo) {
+          player.pauseVideo();
+        }
+
+        // Blur the player page
+        if (playerPage) playerPage.classList.add('locked');
+
+        // Show lock screen overlay
+        if (lockScreen) lockScreen.classList.add('active');
+
+        // Update indicator
+        wiIndicator.classList.add('danger');
+        wiTime.textContent = 'LIMIT';
+
+        // Send push notification to parent
+        fetch('/api/notify_limit', { method: 'POST' }).catch(function () { });
+      }
+
+      // Main 1-second tracking loop
+      trackingInterval = setInterval(function () {
+        if (isLocked) return;
+
+        localElapsed++;
+        heartbeatAccum++;
+        updateIndicator();
+
+        // Heartbeat every 10 seconds
+        if (heartbeatAccum >= 10) {
+          sendHeartbeat(heartbeatAccum);
+          heartbeatAccum = 0;
+        }
+
+        // Lockout check
+        if (totalElapsed() >= timeLimitSeconds) {
+          triggerLockout();
+        }
+      }, 1000);
+
+      // Flush heartbeat before leaving the page
+      window.addEventListener('beforeunload', function () {
+        if (heartbeatAccum > 0) {
+          navigator.sendBeacon('/api/sync_time',
+            new Blob([JSON.stringify({ elapsed_seconds: heartbeatAccum, category_name: "{{ video_category }}" })], { type: 'application/json' })
+          );
+        }
+      });
+    })();
+  </script>
+
+  <!-- ── Wellness Nudge Automation (Demo Mode: 15s interval) ────── -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const toast = document.getElementById('wellness-toast');
+      const toastIcon = document.getElementById('wellness-toast-icon');
+      const toastText = document.getElementById('wellness-toast-text');
+
+      if (!toast || !toastIcon || !toastText) return;
+
+      const nudges = [
+        {
+          icon: "👀",
+          text: "20-20-20 Rule: Look at something 20 feet away for 20 seconds!"
+        },
+        {
+          icon: "💧",
+          text: "Hydration check! Time for a quick sip of water."
+        },
+        {
+          icon: "🧘",
+          text: "Posture check! Sit up straight and drop your shoulders."
+        }
+      ];
+
+      let currentIndex = 0;
+      let hideTimeout = null;
+
+      function triggerNudge() {
+        const nudge = nudges[currentIndex];
+        toastIcon.textContent = nudge.icon;
+        toastText.textContent = nudge.text;
+
+        // Animate in
+        toast.classList.add('show-toast');
+
+        // Clear any previous hide timer
+        if (hideTimeout) clearTimeout(hideTimeout);
+
+        // Hide after 8 seconds
+        hideTimeout = setTimeout(function () {
+          toast.classList.remove('show-toast');
+        }, 8000);
+
+        // Cycle to next nudge
+        currentIndex = (currentIndex + 1) % nudges.length;
+      }
+
+      // Interval set to 15 seconds (15000ms) for presentation/demo mode
+      setInterval(triggerNudge, 15000);
+    });
+  </script>
+</body>
 </html>
