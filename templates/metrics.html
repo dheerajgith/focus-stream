@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Category Insights — Focus Stream Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ───────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ── Organic Celestial Design Tokens ───────────────── */
+    :root {
+      --bg: #0B0D17;
+      --surface: #131629;
+      --card: rgba(24, 27, 46, 0.75);
+      --card-hover: rgba(28, 32, 54, 0.85);
+      --border: rgba(0, 240, 255, 0.14);
+      --border-bright: rgba(0, 240, 255, 0.35);
+      --accent: #00F0FF;
+      --accent-glow: rgba(0, 240, 255, 0.35);
+      --accent2: #B026FF;
+      --accent2-glow: rgba(176, 38, 255, 0.35);
+      --terracotta: #FF6B6B;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --text: #E8F4FD;
+      --muted: #8899B5;
+      --radius: 16px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 1px rgba(0, 240, 255, 0.2);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.08);
+      --nav-bg: rgba(11, 13, 23, 0.85);
+      --dot1: rgba(0, 240, 255, 0.22);
+      --dot2: rgba(176, 38, 255, 0.16);
+      --dot3: rgba(0, 240, 255, 0.08);
+    }
+
+    /* Light mode override if toggled */
+    body.light-theme {
+      --bg: #FAF9F5;
+      --surface: #F0EEE6;
+      --card: rgba(253, 252, 248, 0.88);
+      --card-hover: rgba(255, 255, 255, 0.95);
+      --border: rgba(46, 71, 45, 0.14);
+      --border-bright: rgba(46, 71, 45, 0.35);
+      --accent: #2E472D;
+      --accent-glow: rgba(46, 71, 45, 0.2);
+      --accent2: #4A5D23;
+      --accent2-glow: rgba(74, 93, 35, 0.2);
+      --terracotta: #C15F3C;
+      --emerald: #059669;
+      --amber: #D97706;
+      --text: #141413;
+      --muted: #6B6558;
+      --shadow-sm: 0 1px 3px rgba(46, 71, 45, 0.08), 0 4px 12px rgba(46, 71, 45, 0.05);
+      --shadow-card: 0 8px 24px rgba(46, 71, 45, 0.08), 0 20px 40px rgba(46, 71, 45, 0.04);
+      --nav-bg: rgba(250, 249, 245, 0.88);
+      --dot1: rgba(46, 71, 45, 0.16);
+      --dot2: rgba(193, 95, 60, 0.12);
+      --dot3: rgba(46, 71, 45, 0.08);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle, var(--dot1) 1px, transparent 1px),
+        radial-gradient(circle, var(--dot2) 1.2px, transparent 1.2px),
+        radial-gradient(circle, var(--dot3) 1px, transparent 1px);
+      background-size: 70px 70px, 120px 120px, 180px 180px;
+      background-position: 0 0, 35px 45px, 80px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+      padding-bottom: 60px;
+    }
+
+    /* ── Ambient Celestial Glow Spots ───────────────────── */
+    .glow-orb-top {
+      position: fixed;
+      top: -150px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 350px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.14) 0%, rgba(176, 38, 255, 0.08) 50%, transparent 80%);
+      filter: blur(60px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-orb-side {
+      position: fixed;
+      bottom: -100px;
+      right: -100px;
+      width: 450px;
+      height: 450px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(176, 38, 255, 0.12) 0%, transparent 70%);
+      filter: blur(70px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Navbar ─────────────────────────────────────────── */
+    nav {
+      width: 100%;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent);
+      letter-spacing: .01em;
+      text-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .84rem;
+      font-weight: 500;
+      transition: all .2s;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-links a.active {
+      color: var(--accent);
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    #theme-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: .9rem;
+      cursor: pointer;
+      color: var(--text);
+      transition: all .2s;
+    }
+
+    #theme-toggle:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* ── Page Header / Hero ─────────────────────────────── */
+    .container {
+      width: min(720px, 94vw);
+      margin: 36px auto 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-decoration: none;
+      margin-bottom: 18px;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .breadcrumb:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      transform: translateX(-2px);
+    }
+
+    .header-box {
+      margin-bottom: 28px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid var(--border-bright);
+      color: var(--accent);
+      border-radius: 999px;
+      margin-bottom: 12px;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
+    }
+
+    .badge-pill .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    h1 {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 2.1rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--text) 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── Metric Summary Cards Grid ──────────────────────── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .summary-card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .summary-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-bright);
+      box-shadow: var(--shadow-card);
+    }
+
+    .summary-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .summary-card.alt::before {
+      background: linear-gradient(90deg, var(--accent2), transparent);
+    }
+
+    .summary-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .summary-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .summary-unit {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .summary-subtext {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── Main Category Breakdown Card ───────────────────── */
+    .breakdown-card {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 30px;
+    }
+
+    .breakdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+
+    .breakdown-header h2 {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .count-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+    }
+
+    /* ── Category List & Glowing Progress Bars ─────────── */
+    .category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .category-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .category-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border);
+      transform: translateX(4px);
+    }
+
+    .category-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .category-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .category-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .category-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .category-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .category-time {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .category-percentage {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 48px;
+      text-align: right;
+      letter-spacing: -0.01em;
+      text-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    /* Track & Glowing Bar */
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+
+    /* Distinctive dynamic glow schemes based on category ranking */
+    .glow-cyan {
+      background: linear-gradient(90deg, #00B4D8, #00F0FF);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.65);
+    }
+
+    .glow-purple {
+      background: linear-gradient(90deg, #7928CA, #B026FF);
+      box-shadow: 0 0 14px rgba(176, 38, 255, 0.65);
+    }
+
+    .glow-emerald {
+      background: linear-gradient(90deg, #059669, #10B981);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.65);
+    }
+
+    .glow-amber {
+      background: linear-gradient(90deg, #D97706, #F59E0B);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.65);
+    }
+
+    .glow-rose {
+      background: linear-gradient(90deg, #E11D48, #FF6B6B);
+      box-shadow: 0 0 14px rgba(255, 107, 107, 0.65);
+    }
+
+    /* ── Empty State ────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      display: inline-block;
+      filter: drop-shadow(0 0 12px var(--accent-glow));
+    }
+
+    .empty-title {
+      font-family: 'Lora', Georgia, ui-serif, serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 420px;
+      margin: 0 auto 20px;
+      line-height: 1.6;
+    }
+
+    /* ── Footer Actions ─────────────────────────────────── */
+    .actions-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--border-bright);
+      color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      color: #0B0D17;
+      box-shadow: 0 0 18px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    @media (max-width: 600px) {
+      nav {
+        padding: 14px 20px;
+      }
+
+      .breakdown-card {
+        padding: 20px 16px;
+      }
+
+      .category-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .category-stats {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="glow-orb-top"></div>
+  <div class="glow-orb-side"></div>
+
+  <!-- ── Navigation ── -->
+  <nav>
+    <div class="logo-group">
+      <span class="logo">⚡ Focus Stream</span>
+    </div>
+    <div class="nav-links">
+      <button id="theme-toggle" aria-label="Toggle theme" title="Toggle theme">🌙</button>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('metrics') }}" class="active">Metrics</a>
+      <a href="{{ url_for('feed') }}">Feed</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <a href="{{ url_for('dashboard') }}" class="breadcrumb">← Back to Parent Dashboard</a>
+
+    <div class="header-box">
+      <div class="badge-pill">
+        <span class="pulse-dot"></span>
+        <span>Real-Time Insights</span>
+      </div>
+      <h1>Category Insights</h1>
+      <p class="subtitle">
+        Intelligent watch time distribution by YouTube category for
+        <strong>{{ kid_profile.name if kid_profile else 'Child' }}</strong>.
+      </p>
+    </div>
+
+    <!-- ── Summary KPI Cards ── -->
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-label">⏱ Total Watch Time</div>
+        <div class="summary-value" id="kpi-total-time">
+          {{ (total_watch_time // 60) }}<span class="summary-unit">m</span> {{ (total_watch_time % 60) }}<span class="summary-unit">s</span>
+        </div>
+        <div class="summary-subtext">Accumulated screen time today</div>
+      </div>
+
+      <div class="summary-card alt">
+        <div class="summary-label">🏆 Top Category</div>
+        <div class="summary-value" style="font-size: 1.25rem; font-weight: 600;">
+          {% if metrics and metrics|length > 0 %}
+            {{ metrics[0].category_name }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <div class="summary-subtext">
+          {% if metrics and metrics|length > 0 %}
+            {{ metrics[0].percentage }}% of total watch time
+          {% else %}
+            No video activity yet
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">🏷 Categories Active</div>
+        <div class="summary-value">
+          {{ metrics|length }}<span class="summary-unit">active</span>
+        </div>
+        <div class="summary-subtext">Unique genres consumed</div>
+      </div>
+    </div>
+
+    <!-- ── Category Breakdown Card ── -->
+    <div class="breakdown-card">
+      <div class="breakdown-header">
+        <h2>
+          <span>📊 Category Distribution</span>
+        </h2>
+        <span class="count-tag">{{ metrics|length }} recorded</span>
+      </div>
+
+      {% if metrics and metrics|length > 0 %}
+      <div class="category-list">
+        {% for metric in metrics %}
+        <div class="category-item">
+          <div class="category-info">
+            <div class="category-name-wrap">
+              <div class="category-icon">
+                {% if 'Education' in metric.category_name %}🎓
+                {% elif 'Science' in metric.category_name or 'Tech' in metric.category_name %}🔬
+                {% elif 'Gaming' in metric.category_name %}🎮
+                {% elif 'Music' in metric.category_name or 'Art' in metric.category_name %}🎨
+                {% elif 'Sports' in metric.category_name %}⚽
+                {% elif 'Film' in metric.category_name or 'Animation' in metric.category_name %}🎬
+                {% elif 'Animal' in metric.category_name or 'Pet' in metric.category_name %}🐾
+                {% elif 'News' in metric.category_name %}📰
+                {% else %}📺{% endif %}
+              </div>
+              <span class="category-name">{{ metric.category_name }}</span>
+            </div>
+            <div class="category-stats">
+              <span class="category-time">
+                {{ (metric.watch_time_seconds // 60) }}m {{ (metric.watch_time_seconds % 60) }}s
+              </span>
+              <span class="category-percentage">{{ metric.percentage }}%</span>
+            </div>
+          </div>
+          <!-- Horizontal Glowing Progress Bar -->
+          <div class="bar-track">
+            {% set color_class = 'glow-cyan' if loop.index0 % 5 == 0 else ('glow-purple' if loop.index0 % 5 == 1 else ('glow-emerald' if loop.index0 % 5 == 2 else ('glow-amber' if loop.index0 % 5 == 3 else 'glow-rose'))) %}
+            <div
+              class="bar-fill {{ color_class }}"
+              data-percentage="{{ metric.percentage }}"
+              role="progressbar"
+              aria-valuenow="{{ metric.percentage }}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🪐</div>
+        <div class="empty-title">No Category Metrics Recorded Yet</div>
+        <p class="empty-desc">
+          As videos from whitelisted channels are played in Focus Stream, category heartbeats will automatically stream here in real time.
+        </p>
+        <a href="{{ url_for('feed') }}" class="btn-action btn-primary">Go to Video Feed →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── Actions Footer ── -->
+    <div class="actions-footer">
+      <a href="{{ url_for('dashboard') }}" class="btn-action btn-secondary">
+        ← Return to Dashboard
+      </a>
+      <button class="btn-action btn-primary" onclick="window.location.reload();">
+        ↻ Refresh Insights
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(isLight) {
+        document.body.classList.toggle('light-theme', isLight);
+        btn.textContent = isLight ? '🌙' : '☀️';
+        btn.title = isLight ? 'Switch to dark mode' : 'Switch to light mode';
+      }
+      var saved = localStorage.getItem('focusstream-theme');
+      // Default to dark celestial mode unless user previously opted for light
+      applyTheme(saved === 'light');
+      btn.addEventListener('click', function () {
+        var isLight = document.body.classList.contains('light-theme');
+        localStorage.setItem('focusstream-theme', isLight ? 'dark' : 'light');
+        applyTheme(!isLight);
+      });
+
+      // Animate progress bars from data-percentage to resolve IDE inline-style linter conflicts
+      requestAnimationFrame(function () {
+        document.querySelectorAll('.bar-fill[data-percentage]').forEach(function (bar) {
+          bar.style.width = bar.getAttribute('data-percentage') + '%';
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>
