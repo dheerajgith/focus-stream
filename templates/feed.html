@@ -383,11 +383,26 @@
         <input type="text" name="q" placeholder="Search curated videos..." class="nav-search-input" autocomplete="off" />
         <button type="submit" class="nav-search-btn" aria-label="Search">🔍</button>
       </form>
+      {% if session.get('role') == 'parent' and session.get('admin_authenticated') %}
       <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      {% endif %}
       <a href="{{ url_for('feed') }}" class="active">Feed</a>
       <a href="{{ url_for('search') }}">Search</a>
+      <a href="{{ url_for('index') }}">Switch Profile</a>
     </div>
   </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div style="max-width: 1200px; margin: 18px auto 0; padding: 0 40px;">
+        {% for category, message in messages %}
+          <div role="alert" style="padding: 12px 18px; border-radius: 12px; font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; border: 1.5px solid {% if category == 'success' %}var(--accent){% else %}var(--terracotta){% endif %}; color: {% if category == 'success' %}var(--accent){% else %}var(--terracotta){% endif %}; background: var(--card);">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
 
   <div class="page-header">
     <h1>📺 Your Feed</h1>
@@ -416,8 +431,12 @@
       <div class="empty">
         <div class="empty-icon">🎬</div>
         <h2>No videos yet</h2>
-        <p>Add a channel from the dashboard to populate your distraction-free feed.</p>
-        <a href="{{ url_for('dashboard') }}" class="btn-outline">Go to Dashboard</a>
+        {% if session.get('role') == 'parent' and session.get('admin_authenticated') %}
+          <p>Add a channel from the dashboard to populate your distraction-free feed.</p>
+          <a href="{{ url_for('dashboard') }}" class="btn-outline">Go to Dashboard</a>
+        {% else %}
+          <p>Ask a parent to add a channel to populate your distraction-free feed.</p>
+        {% endif %}
       </div>
     {% endif %}
   </div>

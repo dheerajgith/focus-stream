@@ -1,8 +1,10 @@
 import os
+from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
 import requests
+from werkzeug.security import generate_password_hash, check_password_hash
 
 load_dotenv()  # Load variables from .env into the environment
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
@@ -40,6 +42,8 @@ class Profile(db.Model):
     id             = db.Column(db.Integer, primary_key=True)
     name           = db.Column(db.String(64), nullable=False)
     role           = db.Column(db.String(16), nullable=False)  # 'parent' or 'kid'
+    email          = db.Column(db.String(120), unique=True, nullable=True)  # Registered Parent Admin Email
+    password_hash  = db.Column(db.String(256), nullable=True)  # Hashed password for Parent Admin
     pin            = db.Column(db.String(8),  nullable=True)   # 4-digit PIN for parent profiles
     wind_down_hour            = db.Column(db.Integer, default=18, nullable=True)
     sleep_hour                = db.Column(db.Integer, default=20, nullable=True)
@@ -50,7 +54,7 @@ class Profile(db.Model):
     category_metrics = db.relationship("CategoryMetric", backref="profile", lazy=True)
 
     def __repr__(self):
-        return f"<Profile {self.name} ({self.role})>"
+        return f"<Profile {self.name} ({self.role}) {self.email or ''}>"
 
 
 class CategoryMetric(db.Model):
@@ -138,10 +142,116 @@ def index():
     return render_template("profiles.html", profiles=profiles)
 
 
+# ── Anti-Gravity Security Lock: Decorator ───────────────────────────────────
+
+def admin_required(f):
+    """
+    Anti-Gravity Route Decorator:
+    Strictly locks down administrative routes against unverified access.
+    Requires role == 'parent', active Parent Admin session, and stored credential match in SQLite.
+    - API / JSON requests: Returns strict 403 Forbidden response.
+    - Web / UI requests: Redirects kid sessions to the Child Portal (feed), otherwise to /login.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        is_parent_role = session.get("role") == "parent"
+        is_authenticated = session.get("admin_authenticated") is True
+        admin_email = session.get("admin_email")
+
+        # Zero-Trust verification against database parent profile
+        parent_verified = False
+        if is_parent_role and is_authenticated and admin_email:
+            matched_profile = Profile.query.filter_by(
+                role="parent",
+                email=admin_email.strip().lower(),
+            ).first()
+            if matched_profile and matched_profile.password_hash:
+                parent_verified = True
+
+        if not (is_parent_role and is_authenticated and parent_verified):
+            # API endpoint defense: Strict 403 Forbidden
+            if request.path.startswith("/api/") or request.is_json:
+                return jsonify({
+                    "error": "Forbidden",
+                    "status": 403,
+                    "message": "Anti-Gravity Lock: Administrator authorization required."
+                }), 403
+
+            # Web portal defense: Keep kid sessions in the Child Portal, others go to login
+            if session.get("role") == "kid":
+                flash("Access denied: Parent Admin authentication is required.", "error")
+                return redirect(url_for("feed"))
+
+            flash("Anti-Gravity Security: Administrator authentication required to access this portal.", "error")
+            return redirect(url_for("login"))
+
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Local email-and-password setup (first time) and login for Parent Admin."""
+    parent = Profile.query.filter_by(role="parent").first()
+    if not parent:
+        flash("Parent profile not found.", "error")
+        return redirect(url_for("index"))
+
+    is_setup = not parent.password_hash
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if is_setup:
+            # Mode A — First-Time Setup
+            confirm_password = request.form.get("confirm_password", "")
+            if not email:
+                flash("Please enter a valid email address.", "error")
+                return redirect(url_for("login"))
+            if len(password) < 6:
+                flash("Password must be at least 6 characters long.", "error")
+                return redirect(url_for("login"))
+            if password != confirm_password:
+                flash("Passwords do not match.", "error")
+                return redirect(url_for("login"))
+
+            parent.email = email
+            parent.password_hash = generate_password_hash(password)
+            db.session.commit()
+
+            session.clear()
+            session["admin_authenticated"] = True
+            session["admin_email"] = parent.email
+            session["role"] = "parent"
+            session["profile_name"] = parent.name
+            session["profile_id"] = parent.id
+
+            flash("Parent credentials saved successfully!", "success")
+            return redirect(url_for("dashboard"))
+
+        # Mode B — Returning Parent Login
+        stored_email = parent.email.strip().lower() if parent.email else ""
+        if stored_email and email == stored_email and check_password_hash(parent.password_hash, password):
+            session.clear()
+            session["admin_authenticated"] = True
+            session["admin_email"] = parent.email
+            session["role"] = "parent"
+            session["profile_name"] = parent.name
+            session["profile_id"] = parent.id
+
+            flash("Signed in as Parent Admin.", "success")
+            return redirect(url_for("dashboard"))
+
+        flash("Invalid email or password.", "error")
+        return redirect(url_for("login"))
+
+    return render_template("login.html", is_setup=is_setup)
+
+
 @app.route("/auth", methods=["POST"])
 def auth():
     profile_id = request.form.get("profile_id")
-    pin = request.form.get("pin", "").strip()
 
     profile = db.session.get(Profile, profile_id) if profile_id else None
     if not profile:
@@ -154,26 +264,22 @@ def auth():
         return redirect(url_for("index"))
 
     if profile.role == "kid":
+        session.clear()
         session["role"] = "kid"
         session["profile_name"] = profile.name
         session["profile_id"] = profile.id
         return redirect(url_for("feed"))
     elif profile.role == "parent":
-        if profile.pin and pin == profile.pin:
-            session["role"] = "parent"
-            session["profile_name"] = profile.name
-            session["profile_id"] = profile.id
-            return redirect(url_for("dashboard"))
-        else:
-            flash("Incorrect PIN. Please try again.", "error")
-            return redirect(url_for("index"))
+        return redirect(url_for("login"))
 
     return redirect(url_for("index"))
 
 
 @app.route("/logout")
 def logout():
+    """Sign out parent admin and clear session."""
     session.clear()
+    flash("Signed out successfully.", "success")
     return redirect(url_for("index"))
 
 
@@ -187,11 +293,8 @@ def get_circadian_timers():
 
 
 @app.route("/update_timers", methods=["POST"])
+@admin_required
 def update_timers():
-    # Route Protection: Only parents can configure wellness timers
-    if session.get("role") != "parent":
-        flash("Parent PIN required to modify wellness timers.", "error")
-        return redirect(url_for("index"))
 
     wind_down = request.form.get("wind_down") or request.form.get("wind_down_hour")
     sleep = request.form.get("sleep") or request.form.get("sleep_hour")
@@ -222,11 +325,8 @@ def update_timers():
 
 
 @app.route("/dashboard", methods=["GET", "POST"])
+@admin_required
 def dashboard():
-    # Route Protection: Only parents can access dashboard
-    if session.get("role") != "parent":
-        flash("Parent PIN required to access the Dashboard.", "error")
-        return redirect(url_for("index"))
 
     error   = None
     success = None
@@ -359,12 +459,9 @@ def channel(channel_id):
 
 
 @app.route("/metrics")
+@admin_required
 def metrics():
     """Metrics dashboard: category breakdown of child's viewing time."""
-    # Route Protection: Only parents can access metrics
-    if session.get("role") != "parent":
-        flash("Parent PIN required to access Category Metrics.", "error")
-        return redirect(url_for("index"))
 
     kid = Profile.query.filter_by(role="kid").first()
     total_watch_time = kid.current_watch_time_seconds if kid and kid.current_watch_time_seconds else 0
@@ -447,6 +544,7 @@ def api_notify_limit():
 
 
 @app.route("/api/reset_time", methods=["POST"])
+@admin_required
 def api_reset_time():
     """Reset the child's daily watch time counter (parent action)."""
     kid = Profile.query.filter_by(role="kid").first()
@@ -466,6 +564,10 @@ def init_db():
     with db.engine.connect() as conn:
         result = conn.execute(db.text("PRAGMA table_info(profile)"))
         columns = [row[1] for row in result.fetchall()]
+        if "email" not in columns:
+            conn.execute(db.text("ALTER TABLE profile ADD COLUMN email VARCHAR(120)"))
+        if "password_hash" not in columns:
+            conn.execute(db.text("ALTER TABLE profile ADD COLUMN password_hash VARCHAR(256)"))
         if "wind_down_hour" not in columns:
             conn.execute(db.text("ALTER TABLE profile ADD COLUMN wind_down_hour INTEGER DEFAULT 18"))
         if "sleep_hour" not in columns:
@@ -479,13 +581,12 @@ def init_db():
         conn.commit()
 
     if not Profile.query.first():
-        admin = Profile(name="Admin", role="parent", pin="1234")
-        child = Profile(name="Child", role="kid", pin=None, wind_down_hour=18, sleep_hour=20, wake_hour=6)
+        admin = Profile(name="Admin", role="parent", email=None, password_hash=None, pin=None)
+        child = Profile(name="Child", role="kid", email=None, pin=None, wind_down_hour=18, sleep_hour=20, wake_hour=6)
         db.session.add(admin)
         db.session.add(child)
         db.session.commit()
     else:
-        # Populate defaults on existing kid profile if null
         child = Profile.query.filter_by(role="kid").first()
         if child:
             updated = False
