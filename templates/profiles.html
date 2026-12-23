@@ -172,6 +172,17 @@
       animation: shake 0.45s ease-in-out both;
     }
 
+    .flash-alert.flash-success {
+      background: rgba(46, 71, 45, 0.10);
+      border-color: var(--accent);
+      color: var(--accent);
+      animation: fadeInDown 0.4s ease-out both;
+    }
+
+    body.dark-theme .flash-alert.flash-success {
+      background: rgba(0, 240, 255, 0.10);
+    }
+
     /* ── Profiles Grid ─────────────────────────────────── */
     .profiles-grid {
       display: flex;
@@ -296,110 +307,6 @@
       border-color: rgba(193, 95, 60, 0.25);
     }
 
-    /* ── PIN Entry Popover / Tray ───────────────────────── */
-    .pin-tray {
-      width: 100%;
-      margin-top: 16px;
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 16px;
-      box-shadow: var(--shadow-md);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      animation: expandTray 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .pin-tray.open {
-      display: flex;
-    }
-
-    .pin-label {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 10px;
-    }
-
-    .pin-input {
-      width: 120px;
-      height: 44px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: 10px;
-      text-align: center;
-      color: var(--text);
-      outline: none;
-      padding-left: 10px; /* Offset spacing centering */
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    .pin-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(46, 71, 45, 0.15);
-    }
-    body.dark-theme .pin-input:focus {
-      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.2);
-    }
-
-    .pin-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      width: 100%;
-    }
-
-    .btn-pin-submit {
-      flex: 1;
-      height: 36px;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      transition: opacity 0.2s, transform 0.15s;
-    }
-    body.dark-theme .btn-pin-submit {
-      color: #0b0d17;
-    }
-    .btn-pin-submit:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-
-    .btn-pin-cancel {
-      width: 36px;
-      height: 36px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.9rem;
-      transition: background 0.2s, color 0.2s;
-    }
-    .btn-pin-cancel:hover {
-      background: var(--card);
-      color: var(--text);
-    }
-
     /* ── Footer ─────────────────────────────────────────── */
     footer {
       width: 100%;
@@ -418,10 +325,6 @@
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes expandTray {
-      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
@@ -456,8 +359,8 @@
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
-          <div class="flash-alert" role="alert">
-            <span>⚠️</span>
+          <div class="flash-alert{% if category == 'success' %} flash-success{% endif %}" role="alert">
+            <span>{% if category == 'success' %}✓{% else %}⚠️{% endif %}</span>
             <span>{{ message }}</span>
           </div>
         {% endfor %}
@@ -490,15 +393,12 @@
             </form>
 
           {% else %}
-            <!-- Parent Profile: Requires 4-Digit PIN -->
-            <button
-              type="button"
+            <!-- Parent Profile: Local Email & Password Login -->
+            <a
+              href="{{ url_for('login') }}"
               class="profile-card parent-card-btn"
               id="profile-btn-{{ profile.id }}"
-              data-profile-id="{{ profile.id }}"
-              aria-expanded="false"
-              aria-controls="pin-tray-{{ profile.id }}"
-              aria-label="Enter as {{ profile.name }} (Parent Profile, PIN required)"
+              aria-label="Enter as {{ profile.name }} (Parent Profile)"
             >
               <div class="avatar-box parent-avatar">
                 <div class="avatar-icon">🛡️</div>
@@ -507,37 +407,7 @@
                 <div class="profile-name">{{ profile.name }}</div>
                 <span class="role-badge parent-badge">🔒 Parent Mode</span>
               </div>
-            </button>
-
-            <!-- Sleek Inline PIN Input Tray -->
-            <div class="pin-tray" id="pin-tray-{{ profile.id }}" role="region" aria-label="PIN verification for {{ profile.name }}">
-              <form method="POST" action="{{ url_for('auth') }}" class="pin-form" id="pin-form-{{ profile.id }}">
-                <input type="hidden" name="profile_id" value="{{ profile.id }}" />
-                <input type="hidden" name="role" value="parent" />
-                <div class="pin-label">Enter 4-Digit PIN</div>
-                <input
-                  type="password"
-                  name="pin"
-                  id="pin-input-{{ profile.id }}"
-                  class="pin-input"
-                  maxlength="4"
-                  pattern="\d{4}"
-                  inputmode="numeric"
-                  placeholder="••••"
-                  autocomplete="off"
-                  required
-                  aria-label="4-digit PIN"
-                />
-                <div class="pin-actions">
-                  <button type="submit" class="btn-pin-submit" aria-label="Unlock Dashboard">
-                    Unlock →
-                  </button>
-                  <button type="button" class="btn-pin-cancel" data-target="{{ profile.id }}" aria-label="Cancel PIN entry">
-                    ✕
-                  </button>
-                </div>
-              </form>
-            </div>
+            </a>
           {% endif %}
 
         </div>
@@ -571,75 +441,6 @@
         });
       }
     })();
-
-    // ── Parent Profile PIN Tray Interaction ──────────────────────────
-    document.addEventListener('DOMContentLoaded', function() {
-      var parentButtons = document.querySelectorAll('.parent-card-btn');
-
-      parentButtons.forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          var profileId = this.getAttribute('data-profile-id');
-          var tray = document.getElementById('pin-tray-' + profileId);
-          var pinInput = document.getElementById('pin-input-' + profileId);
-
-          // Close any other open PIN trays
-          document.querySelectorAll('.pin-tray').forEach(function(otherTray) {
-            if (otherTray !== tray) {
-              otherTray.classList.remove('open');
-            }
-          });
-          document.querySelectorAll('.parent-card-btn').forEach(function(otherBtn) {
-            if (otherBtn !== btn) {
-              otherBtn.classList.remove('active');
-              otherBtn.setAttribute('aria-expanded', 'false');
-            }
-          });
-
-          // Toggle current tray
-          var isOpen = tray.classList.toggle('open');
-          btn.classList.toggle('active', isOpen);
-          btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-
-          if (isOpen && pinInput) {
-            pinInput.value = '';
-            setTimeout(function() {
-              pinInput.focus();
-            }, 100);
-          }
-        });
-      });
-
-      // Cancel button handler
-      document.querySelectorAll('.btn-pin-cancel').forEach(function(cancelBtn) {
-        cancelBtn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          var profileId = this.getAttribute('data-target');
-          var tray = document.getElementById('pin-tray-' + profileId);
-          var parentBtn = document.getElementById('profile-btn-' + profileId);
-
-          if (tray) tray.classList.remove('open');
-          if (parentBtn) {
-            parentBtn.classList.remove('active');
-            parentBtn.setAttribute('aria-expanded', 'false');
-          }
-        });
-      });
-
-      // Optional auto-submit when 4 digits are entered
-      document.querySelectorAll('.pin-input').forEach(function(input) {
-        input.addEventListener('input', function() {
-          // Allow only numeric digits
-          this.value = this.value.replace(/\D/g, '');
-          if (this.value.length === 4) {
-            var form = this.closest('form');
-            if (form) {
-              form.submit();
-            }
-          }
-        });
-      });
-    });
   </script>
 </body>
 </html>

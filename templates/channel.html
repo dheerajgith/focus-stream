@@ -403,9 +403,12 @@
       <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
       <button id="btn-reading" class="mode-btn" type="button" aria-label="Toggle Reading Mode" title="Toggle Reading Mode">📖 Reading Mode</button>
       <button id="btn-grayscale" class="mode-btn" type="button" aria-label="Toggle Grayscale Mode" title="Toggle Grayscale Mode">⚪ Grayscale</button>
+      {% if session.get('role') == 'parent' and session.get('admin_authenticated') %}
       <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      {% endif %}
       <a href="{{ url_for('feed') }}">Feed</a>
       <a href="{{ url_for('search') }}">Search</a>
+      <a href="{{ url_for('index') }}">Switch Profile</a>
     </div>
   </nav>
 
@@ -455,7 +458,9 @@
         <div class="empty-icon">🎬</div>
         <h2>No videos yet</h2>
         <p>No videos from {{ channel.title }} have been synced to your library.</p>
-        <a href="{{ url_for('dashboard') }}" class="btn-outline">Go to Dashboard</a>
+        {% if session.get('role') == 'parent' and session.get('admin_authenticated') %}
+          <a href="{{ url_for('dashboard') }}" class="btn-outline">Go to Dashboard</a>
+        {% endif %}
       </div>
     {% endif %}
   </div>

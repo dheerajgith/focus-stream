@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Stream — {% if is_setup %}Set Up Parent Credentials{% else %}Parent Admin Login{% endif %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design tokens — Organic Celestial ─────────────── */
+    :root {
+      --bg:         #FAF9F5;
+      --surface:    #F0EEE6;
+      --card:       #FDFCF8;
+      --border:     rgba(46, 71, 45, 0.14);
+      --accent:     #2E472D;
+      --accent2:    #4A5D23;
+      --terracotta: #C15F3C;
+      --text:       #141413;
+      --muted:      #6B6558;
+      --radius:     18px;
+      --shadow-sm:  0 2px 6px rgba(46,71,45,.08);
+      --shadow-md:  0 8px 30px rgba(46,71,45,.12);
+      --shadow-glow: 0 0 25px rgba(46, 71, 45, 0.25);
+      --nav-bg:     rgba(250,249,245,0.88);
+      --dot1:       rgba(46,71,45,.18);
+      --dot2:       rgba(193,95,60,.12);
+      --dot3:       rgba(46,71,45,.10);
+      --btn-text:   #FAF9F5;
+    }
+
+    body.dark-theme {
+      --bg:         #0B0D17;
+      --surface:    #131629;
+      --card:       #181B2E;
+      --border:     rgba(0,240,255,.14);
+      --accent:     #00F0FF;
+      --accent2:    #B026FF;
+      --terracotta: #FF6B6B;
+      --text:       #E8F4FD;
+      --muted:      #7B8DB0;
+      --shadow-sm:  0 2px 6px rgba(0,240,255,.08);
+      --shadow-md:  0 10px 32px rgba(0,240,255,.12);
+      --shadow-glow: 0 0 30px rgba(0, 240, 255, 0.35);
+      --nav-bg:     rgba(11,13,23,0.88);
+      --dot1:       rgba(0,240,255,.20);
+      --dot2:       rgba(176,38,255,.12);
+      --dot3:       rgba(0,240,255,.08);
+      --btn-text:   #0B0D17;
+    }
+
+    /* ── Body & Constellation Background ───────────────── */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle, var(--dot1) 1.2px, transparent 1.2px),
+        radial-gradient(circle, var(--dot2) 1.2px, transparent 1.2px),
+        radial-gradient(circle, var(--dot3) 1.2px, transparent 1.2px);
+      background-size: 80px 80px, 130px 130px, 200px 200px;
+      background-position: 0 0, 40px 50px, 90px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color .3s, color .3s;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ── Top Bar ────────────────────────────────────────── */
+    header {
+      width: 100%;
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 10;
+    }
+
+    .brand-logo {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #theme-toggle {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      transition: border-color .2s, background .2s, transform .2s, box-shadow .2s;
+    }
+    #theme-toggle:hover {
+      border-color: var(--accent);
+      transform: rotate(20deg) scale(1.08);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* ── Main Container ─────────────────────────────────── */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 24px 60px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 38px 34px 32px;
+      box-shadow: var(--shadow-md);
+      animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .auth-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .auth-card h1 {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .auth-subtitle {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* ── Flashed Alerts ─────────────────────────────────── */
+    .flash-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .flash-alert {
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.4;
+    }
+
+    .flash-alert.error {
+      background: rgba(193, 95, 60, 0.12);
+      border: 1.5px solid var(--terracotta);
+      color: var(--terracotta);
+      animation: shake 0.45s ease-in-out both;
+    }
+
+    .flash-alert.success {
+      background: rgba(46, 71, 45, 0.10);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+    }
+
+    body.dark-theme .flash-alert.success {
+      background: rgba(0, 240, 255, 0.10);
+    }
+
+    /* ── Form ───────────────────────────────────────────── */
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+
+    .field input::placeholder {
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(46, 71, 45, 0.14);
+    }
+
+    body.dark-theme .field input:focus {
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.18);
+    }
+
+    .field-hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .submit-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--btn-text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-glow), var(--shadow-md);
+      opacity: 0.95;
+    }
+
+    .submit-btn:active {
+      transform: translateY(0);
+    }
+
+    .back-link-wrap {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .back-link {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+    }
+
+    /* ── Footer ─────────────────────────────────────────── */
+    footer {
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    /* ── Animations ─────────────────────────────────────── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 18px 24px; }
+      .auth-card { padding: 30px 22px 24px; }
+      .auth-card h1 { font-size: 1.55rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('index') }}" class="brand-logo" aria-label="Focus Stream Home">
+      ⚡ Focus Stream
+    </a>
+    <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+  </header>
+
+  <main>
+    <div class="auth-card">
+      {% if is_setup %}
+        <span class="auth-badge">🛡️ First-Time Setup</span>
+        <h1>Set Up Parent Credentials</h1>
+        <p class="auth-subtitle">Create your local Parent Admin email and password. They are securely hashed and stored in SQLite for future sign-ins.</p>
+      {% else %}
+        <span class="auth-badge">🔒 Parent Admin</span>
+        <h1>Parent Admin Login</h1>
+        <p class="auth-subtitle">Sign in with your Parent Admin email and password to manage channels, timers, and insights.</p>
+      {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-alert {% if category == 'success' %}success{% else %}error{% endif %}" role="alert">
+                <span>{% if category == 'success' %}✓{% else %}⚠️{% endif %}</span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form class="auth-form" method="POST" action="{{ url_for('login') }}">
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="parent@example.com"
+            autocomplete="email"
+            required
+            autofocus
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="{% if is_setup %}At least 6 characters{% else %}Enter your password{% endif %}"
+            autocomplete="{% if is_setup %}new-password{% else %}current-password{% endif %}"
+            {% if is_setup %}minlength="6"{% endif %}
+            required
+          />
+          {% if is_setup %}
+            <span class="field-hint">Must be at least 6 characters long.</span>
+          {% endif %}
+        </div>
+
+        {% if is_setup %}
+          <div class="field">
+            <label for="confirm_password">Confirm Password</label>
+            <input
+              type="password"
+              id="confirm_password"
+              name="confirm_password"
+              placeholder="Re-enter your password"
+              autocomplete="new-password"
+              minlength="6"
+              required
+            />
+          </div>
+        {% endif %}
+
+        <button type="submit" class="submit-btn">
+          {% if is_setup %}Save &amp; Continue{% else %}Sign In{% endif %}
+        </button>
+      </form>
+
+      <div class="back-link-wrap">
+        <a href="{{ url_for('index') }}" class="back-link">← Back to Profiles</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Organic Celestial Design System &bull; Distraction-Free Streaming
+  </footer>
+
+  <script>
+    // ── Theme Management ──────────────────────────────────────────────
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(dark) {
+        document.body.classList.toggle('dark-theme', dark);
+        if (btn) {
+          btn.textContent = dark ? '☀️' : '🌙';
+          btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+      }
+      var saved = localStorage.getItem('focusstream-theme');
+      applyTheme(saved === 'dark');
+
+      if (btn) {
+        btn.addEventListener('click', function() {
+          var isDark = document.body.classList.contains('dark-theme');
+          localStorage.setItem('focusstream-theme', isDark ? 'light' : 'dark');
+          applyTheme(!isDark);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
